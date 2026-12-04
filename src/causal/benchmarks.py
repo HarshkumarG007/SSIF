@@ -12,9 +12,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import json
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import StandardScaler
 
 from src.causal.double_ml import (
     CATEEstimator,
@@ -25,11 +25,14 @@ from src.causal.double_ml import (
 )
 from src.data_loader import load_retention
 from src.logger import get_module_logger
+from src.reproducibility import resolve_seed
 
 logger = get_module_logger("causal.benchmarks")
 
 
-def prepare_causal_dataset(df: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.Series]:
+def prepare_causal_dataset(
+    df: pd.DataFrame | None = None,
+) -> tuple[pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.Series, pd.Series]:
     """
     Prepares confounder matrix X, treatment D (Scholarship), work hours D_work,
     and outcomes Y_dropout, Y_gpa with GroupKFold clusters (Student_ID).
@@ -73,34 +76,61 @@ def prepare_causal_dataset(df: pd.DataFrame | None = None) -> tuple[pd.DataFrame
     return X, d_scholarship, d_work_relief, y_dropout, y_gpa, groups
 
 
-def run_scholarship_causal_benchmark(sample_size: int = 15000, random_state: int = 42) -> dict[str, Any]:
+def _serialize_estimate(est: CausalEstimate, interpretation: str) -> dict[str, Any]:
+    """Serialize a CausalEstimate dataclass to JSON-friendly dictionary."""
+    return {
+        "ate": float(est.ate),
+        "se": float(est.se),
+        "ci_95": [float(est.ci_lower), float(est.ci_upper)],
+        "p_value": float(est.p_value),
+        "e_value": float(est.e_value),
+        "method": est.method,
+        "n_samples": est.n_samples,
+        "interpretation": interpretation,
+    }
+
+
+def run_scholarship_causal_benchmark(
+    sample_size: int = 15000,
+    random_state: int | None = None,
+) -> dict[str, Any]:
     """
-    Runs DoubleML-PLR and DoubleML-AIPW for Scholarship -> Dropout & GPA.
+    Runs DoubleML-PLR and DoubleML-AIPW for Institutional Scholarship and Work-Hours Relief
+    on Sem_GPA and Target_Dropout_Next_Sem, persisting serialized outputs for the API.
     """
-    logger.info("=== Running Double Machine Learning Causal Benchmark ===")
+    seed = resolve_seed(random_state)
+    logger.info("=== Running Double Machine Learning Causal Benchmark (seed=%d) ===", seed)
     X, d_schol, d_work, y_drop, y_gpa, groups = prepare_causal_dataset()
 
-    # Sample if requested for rapid iteration while preserving full groups
+    # Sample if requested for rapid iteration while preserving full student groups
     if sample_size and sample_size < len(X):
-        unique_students = groups.drop_duplicates().sample(n=sample_size // 4, random_state=random_state)
+        unique_students = groups.drop_duplicates().sample(n=sample_size // 4, random_state=seed)
         sample_mask = groups.isin(unique_students)
         X = X[sample_mask].reset_index(drop=True)
         d_schol = d_schol[sample_mask].reset_index(drop=True)
+        d_work = d_work[sample_mask].reset_index(drop=True)
         y_drop = y_drop[sample_mask].reset_index(drop=True)
         y_gpa = y_gpa[sample_mask].reset_index(drop=True)
         groups = groups[sample_mask].reset_index(drop=True)
 
-    # 1. DoubleML-PLR for GPA Lift
-    plr = DoubleMLPLR(n_splits=5, random_state=random_state)
+    # 1. DoubleML for Institutional Scholarship
+    plr = DoubleMLPLR(n_splits=5, random_state=seed)
+    aipw = DoubleMLAIPW(n_splits=5, random_state=seed)
+
     gpa_estimate = plr.fit(X, d_schol, y_gpa, groups=groups)
     logger.info("[Causal DML] Scholarship -> GPA: %s", gpa_estimate.summary())
 
-    # 2. DoubleML-AIPW for Dropout Mitigation
-    aipw = DoubleMLAIPW(n_splits=5, random_state=random_state)
     dropout_estimate = aipw.fit(X, d_schol, y_drop, groups=groups)
     logger.info("[Causal DML] Scholarship -> Dropout Mitigation: %s", dropout_estimate.summary())
 
-    # 3. Heterogeneous Treatment Effects (CATE)
+    # 2. DoubleML for Work-Hours Relief (Work_Hours <= 15 hrs/wk)
+    work_gpa_estimate = plr.fit(X, d_work, y_gpa, groups=groups)
+    logger.info("[Causal DML] Work Relief -> GPA: %s", work_gpa_estimate.summary())
+
+    work_dropout_estimate = aipw.fit(X, d_work, y_drop, groups=groups)
+    logger.info("[Causal DML] Work Relief -> Dropout: %s", work_dropout_estimate.summary())
+
+    # 3. Heterogeneous Treatment Effects (CATE) for Scholarship
     cate_engine = CATEEstimator(dml_plr=plr)
     cate_results = cate_engine.fit_cate(
         X, d_schol, y_drop,
@@ -108,31 +138,38 @@ def run_scholarship_causal_benchmark(sample_size: int = 15000, random_state: int
         groups=groups,
     )
 
-    # 4. Save reports to disk
+    # 4. Save serialized JSON and markdown reports to disk
     out_dir = Path(__file__).resolve().parents[2] / "reports" / "causal"
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    schol_drop_interp = (
+        f"Awarding an institutional scholarship is associated with an estimated {dropout_estimate.ate * 100:+.2f} percentage point "
+        f"change in next-semester departure probability (p={dropout_estimate.p_value:.2e}), assuming conditional exchangeability "
+        "on the included baseline confounders."
+    )
+    schol_gpa_interp = (
+        f"Awarding an institutional scholarship is associated with an estimated {gpa_estimate.ate:+.3f} GPA point "
+        f"shift per semester (p={gpa_estimate.p_value:.2e}), assuming the specified Double ML identification conditions hold."
+    )
+    work_drop_interp = (
+        f"Limiting external employment to <=15 hrs/week shows an estimated {work_dropout_estimate.ate * 100:+.2f} percentage point "
+        f"direct effect on next-semester departure (p={work_dropout_estimate.p_value:.3f}) once GPA/attendance/financial stress are conditioned on."
+    )
+    work_gpa_interp = (
+        f"Limiting external employment to <=15 hrs/week is associated with an estimated {work_gpa_estimate.ate:+.3f} GPA point "
+        f"lift per semester (p={work_gpa_estimate.p_value:.2e}), assuming conditional exchangeability on baseline covariates."
+    )
+
     report_json = {
         "n_samples": len(X),
-        "scholarship_gpa_ate": {
-            "ate": gpa_estimate.ate,
-            "se": gpa_estimate.se,
-            "ci_95": [gpa_estimate.ci_lower, gpa_estimate.ci_upper],
-            "p_value": gpa_estimate.p_value,
-            "e_value": gpa_estimate.e_value,
-        },
-        "scholarship_dropout_ate": {
-            "ate": dropout_estimate.ate,
-            "se": dropout_estimate.se,
-            "ci_95": [dropout_estimate.ci_lower, dropout_estimate.ci_upper],
-            "p_value": dropout_estimate.p_value,
-            "e_value": dropout_estimate.e_value,
-        },
+        "scholarship_gpa_ate": _serialize_estimate(gpa_estimate, schol_gpa_interp),
+        "scholarship_dropout_ate": _serialize_estimate(dropout_estimate, schol_drop_interp),
+        "work_hours_relief_gpa_ate": _serialize_estimate(work_gpa_estimate, work_gpa_interp),
+        "work_hours_relief_dropout_ate": _serialize_estimate(work_dropout_estimate, work_drop_interp),
         "cate_interaction_terms": cate_results.interaction_terms,
         "cate_interaction_p_values": cate_results.interaction_p_values,
     }
 
-    import json
     (out_dir / "double_ml_policy_report.json").write_text(json.dumps(report_json, indent=2), encoding="utf-8")
 
     md_report = f"""# Double Machine Learning Causal Policy Report
@@ -149,6 +186,8 @@ def run_scholarship_causal_benchmark(sample_size: int = 15000, random_state: int
 |---|---|---|---|---|---|---|
 | Institutional Scholarship | Sem_GPA Lift | DoubleML-PLR | **{gpa_estimate.ate:+.4f}** | [{gpa_estimate.ci_lower:+.4f}, {gpa_estimate.ci_upper:+.4f}] | {gpa_estimate.p_value:.4e} | {gpa_estimate.e_value:.2f} |
 | Institutional Scholarship | Dropout Mitigation | DoubleML-AIPW | **{dropout_estimate.ate:+.4f}** | [{dropout_estimate.ci_lower:+.4f}, {dropout_estimate.ci_upper:+.4f}] | {dropout_estimate.p_value:.4e} | {dropout_estimate.e_value:.2f} |
+| Work-Hours Relief (<=15h) | Sem_GPA Lift | DoubleML-PLR | **{work_gpa_estimate.ate:+.4f}** | [{work_gpa_estimate.ci_lower:+.4f}, {work_gpa_estimate.ci_upper:+.4f}] | {work_gpa_estimate.p_value:.4e} | {work_gpa_estimate.e_value:.2f} |
+| Work-Hours Relief (<=15h) | Dropout Mitigation | DoubleML-AIPW | **{work_dropout_estimate.ate:+.4f}** | [{work_dropout_estimate.ci_lower:+.4f}, {work_dropout_estimate.ci_upper:+.4f}] | {work_dropout_estimate.p_value:.4e} | {work_dropout_estimate.e_value:.2f} |
 
 ---
 
@@ -169,6 +208,8 @@ def run_scholarship_causal_benchmark(sample_size: int = 15000, random_state: int
     return {
         "scholarship_gpa_ate": gpa_estimate,
         "scholarship_dropout_ate": dropout_estimate,
+        "work_hours_relief_gpa_ate": work_gpa_estimate,
+        "work_hours_relief_dropout_ate": work_dropout_estimate,
         "cate_results": cate_results,
         "n_samples": len(X),
     }

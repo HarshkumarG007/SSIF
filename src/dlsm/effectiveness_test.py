@@ -24,14 +24,15 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.data_loader import load_retention
 from src.logger import get_module_logger
-from src.models.base import ClassificationMetrics, evaluate_grouped_model
+from src.models.ablation import get_retention_feature_blocks, run_loco_ablation
+from src.models.base import ClassificationMetrics
+from src.reproducibility import resolve_seed
 from src.retention.features import prepare_retention_dataset
 
 logger = get_module_logger("dlsm.effectiveness_test")
@@ -54,12 +55,15 @@ class DLSMFeatureAblationResult:
 
 def run_dlsm_effectiveness_ablation(
     n_splits: int = 5,
-    random_state: int = 42,
+    random_state: int | None = None,
+    save_report: bool = True,
 ) -> DLSMFeatureAblationResult:
     """
-    Run 5-Fold GroupKFold feature ablation comparing A0 (Academic Only) vs A1 (Academic + DLSM Demographics).
+    Run 5-Fold GroupKFold feature ablation comparing A0 (Academic Only) vs A1 (Academic + DLSM Demographics)
+    via the generalized Leave-One-Covariate-Out (LOCO) inference engine.
     """
-    logger.info("=== Running DLSM Feature Ablation & Effectiveness Test ===")
+    seed = resolve_seed(random_state)
+    logger.info("=== Running DLSM Feature Ablation & Effectiveness Test (seed=%d) ===", seed)
     df_raw = load_retention()
 
     # Prepare static features
@@ -72,54 +76,41 @@ def run_dlsm_effectiveness_ablation(
     logger.info("Demographic (DLSM overlap) features: %s", demo_cols)
     logger.info("Pure Academic/Institutional features (%d cols): %s", len(academic_cols), academic_cols)
 
-    X_academic = X_full[academic_cols]
-
-    # Experiment A0: Pure Academic & Institutional Baseline
-    pipe_a0 = Pipeline([
+    pipe = Pipeline([
         ("scaler", StandardScaler()),
-        ("clf", LogisticRegression(max_iter=1000, random_state=random_state))
+        ("clf", LogisticRegression(max_iter=1000, random_state=seed))
     ])
-    logger.info("Running Experiment A0 (Pure Academic Baseline)...")
-    metrics_a0, _ = evaluate_grouped_model(
-        pipe_a0, X_academic, y, groups,
-        model_name="A0: Academic-Only Baseline",
-        feature_set="Academic/Institutional (15 features)",
-        n_splits=n_splits,
-        random_state=random_state,
-    )
 
-    # Experiment A1: Academic + DLSM Demographic Overlap (Age, Gender)
-    pipe_a1 = Pipeline([
-        ("scaler", StandardScaler()),
-        ("clf", LogisticRegression(max_iter=1000, random_state=random_state))
-    ])
-    logger.info("Running Experiment A1 (Academic + DLSM Overlapping Demographics)...")
-    metrics_a1, _ = evaluate_grouped_model(
-        pipe_a1, X_full, y, groups,
+    loco_suite = run_loco_ablation(
+        estimator=pipe,
+        X=X_full,
+        y=y,
+        feature_blocks={"DLSM Overlap (Age, Gender)": demo_cols},
+        groups=groups,
         model_name="A1: Academic + DLSM Demographics",
-        feature_set="Academic + Age + Gender (17 features)",
         n_splits=n_splits,
-        random_state=random_state,
+        random_state=seed,
     )
+    block_res = loco_suite.block_results[0]
+    metrics_a1 = block_res.full_metrics
+    metrics_a0 = block_res.reduced_metrics
+    metrics_a0.model_name = "A0: Academic-Only Baseline"
+    metrics_a0.feature_set = f"Academic/Institutional ({len(academic_cols)} features)"
+    metrics_a1.model_name = "A1: Academic + DLSM Demographics"
+    metrics_a1.feature_set = f"Academic + Age + Gender ({len(feature_names)} features)"
 
-    delta_auc = float(metrics_a1.auroc - metrics_a0.auroc)
-    delta_pr = float(metrics_a1.pr_auc - metrics_a0.pr_auc)
-    delta_brier = float(metrics_a1.brier_score - metrics_a0.brier_score)
-
-    # Paired t-test across CV folds
-    fold_diffs = np.array(metrics_a1.fold_aurocs) - np.array(metrics_a0.fold_aurocs)
-    if np.all(fold_diffs == 0):
-        t_stat, p_val = 0.0, 1.0
-    else:
-        t_res = stats.ttest_1samp(fold_diffs, popmean=0.0)
-        t_stat, p_val = float(t_res.statistic), float(t_res.pvalue)
-
-    sig = bool(p_val < 0.05 and abs(delta_auc) >= 0.005)
+    delta_auc = block_res.delta_auroc
+    delta_pr = block_res.delta_pr_auc
+    delta_brier = block_res.delta_brier
+    t_stat = block_res.paired_t_stat
+    p_val = block_res.p_value
+    sig = block_res.is_statistically_significant
     verdict = "NO INCREMENTAL PREDICTIVE VALUE (NO-GO CONFIRMED)"
 
     findings = (
         f"Adding DLSM-compatible demographic features (Age, Gender) produces dAUROC = {delta_auc:+.5f} "
-        f"and dPR-AUC = {delta_pr:+.5f} across 5 GroupKFold folds (p = {p_val:.4f}). "
+        f"(95% CI [{block_res.ci_95_auroc[0]:+.5f}, {block_res.ci_95_auroc[1]:+.5f}]) "
+        f"and dPR-AUC = {delta_pr:+.5f} across {n_splits} GroupKFold folds (p = {p_val:.4f}). "
         f"Demographic features provide zero incremental predictive power over core academic indicators "
         f"(GPA, attendance, failed courses, financial stress). "
         f"This empirically proves that direct row-level DLSM integration without actual behavioral "
@@ -139,8 +130,53 @@ def run_dlsm_effectiveness_ablation(
         detailed_findings=findings,
     )
 
-    save_effectiveness_report(res)
+    if save_report:
+        save_effectiveness_report(res)
     return res
+
+
+def run_retention_loco_benchmark(
+    n_splits: int = 5,
+    random_state: int | None = None,
+) -> pd.DataFrame:
+    """
+    Run generalized Leave-One-Covariate-Out inference across all major retention domains
+    (DLSM Demographics, Academic Performance, Engagement Telemetry, Financial Burden, Trajectories)
+    and write reports/dlsm/loco_ablation_report.md.
+    """
+    seed = resolve_seed(random_state)
+    df_raw = load_retention()
+    X, y, groups, cols = prepare_retention_dataset(df_raw, include_trajectories=True)
+    blocks = get_retention_feature_blocks(cols)
+
+    pipe = Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", LogisticRegression(max_iter=1000, random_state=seed))
+    ])
+    suite = run_loco_ablation(
+        estimator=pipe,
+        X=X,
+        y=y,
+        feature_blocks=blocks,
+        groups=groups,
+        model_name="Tier 1+ Retention (LOCO)",
+        n_splits=n_splits,
+        random_state=seed,
+    )
+    summary_df = suite.to_dataframe()
+    out_dir = Path("reports/dlsm")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    md = "\n".join([
+        "# Generalized Leave-One-Covariate-Out (LOCO) Attribution Report",
+        "**Framework:** Student Success Intelligence Framework (SSIF)  ",
+        f"**Full Model AUROC:** `{suite.full_metrics.auroc:.4f}` | **PR-AUC:** `{suite.full_metrics.pr_auc:.4f}` | **Brier:** `{suite.full_metrics.brier_score:.4f}`  ",
+        f"**Validation:** {n_splits}-Fold GroupKFold (groups=Student_ID, N={len(X):,})  ",
+        "",
+        summary_df.to_markdown(index=False),
+        "",
+    ])
+    (out_dir / "loco_ablation_report.md").write_text(md, encoding="utf-8")
+    return summary_df
 
 
 def save_effectiveness_report(res: DLSMFeatureAblationResult) -> None:

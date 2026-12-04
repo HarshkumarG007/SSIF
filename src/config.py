@@ -14,6 +14,8 @@ import yaml
 from pydantic import BaseModel, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
+from src.reproducibility import get_global_seed, set_global_seed
+
 
 # ---------------------------------------------------------------------------
 # Sub-models
@@ -120,7 +122,7 @@ def load_config(config_dir: Optional[Path] = None) -> SSIFConfig:
 
     data_cfg = _load_yaml("data.yaml")
 
-    return SSIFConfig(
+    cfg = SSIFConfig(
         data=DataConfig(**data_cfg["data"]),
         validation=ValidationConfig(**data_cfg.get("validation", {})),
         dlsm_compatibility=DLSMCompatibilityConfig(
@@ -128,6 +130,9 @@ def load_config(config_dir: Optional[Path] = None) -> SSIFConfig:
         ),
         project_root=config_dir.parent,
     )
+    cfg.random_state = cfg.validation.random_state
+    set_global_seed(cfg.validation.random_state)
+    return cfg
 
 
 # ---------------------------------------------------------------------------

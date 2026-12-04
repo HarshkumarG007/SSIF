@@ -3,7 +3,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![CI Status](https://github.com/HarshkumarG007/SSIF/actions/workflows/ci.yml/badge.svg)](https://github.com/HarshkumarG007/SSIF/actions)
-[![Tests Passing](https://img.shields.io/badge/tests-82%2F82%20passing-brightgreen.svg)](tests/)
+[![Tests Passing](https://img.shields.io/badge/tests-105%2F105%20passing-brightgreen.svg)](tests/)
 [![Streamlit Cloud](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ssif-research.streamlit.app/)
 [![Live Observatory](https://img.shields.io/badge/Streamlit%20Cloud-Live%20Observatory-FF4B4B.svg)](https://ssif-research.streamlit.app/)
 [![Research Paper](https://img.shields.io/badge/IEEE%20Format-Paper%20PDF-8B5CF6.svg)](papers/ssif_academic_retention_study.pdf)
@@ -109,7 +109,7 @@ Every SSIF component addresses a different part of that question:
 | **Early Warning Horizon (EXP-004)**| **Early Career AUC** | 0.5000 (Random) | **0.7469 (S1-S2) → 0.8387 (S4)**| GroupKFold validation indicating early signals are predictive of 4-year outcomes within this dataset |
 | **Budget Optimizer (EXP-005)** | **Pareto Frontier ROI** | Unoptimized ad-hoc allocation| **0.0533 reductions / $1** | HiGHS Linear Programming across $10K-$500K portfolios; advising prioritizes first |
 | **Causal Double ML (DML)** | **Average Treatment Effect (ATE)** | Observational association | **-4.66 pp Dropout / +0.024 GPA** | Neyman-orthogonal cross-fitting with GroupKFold ($p < 10^{-6}$, E-value = 1.27) |
-| **Code Reliability & Testing** | **Automated Tests** | Standard smoke tests | **82/82 Passed** (100% pass rate) | Pytest suite covering data validators, trajectory engines, causal DML, REST API, & Kaggle release |
+| **Code Reliability & Testing** | **Automated Tests** | Standard smoke tests | **105/105 Passed** (100% pass rate) | Pytest suite across 20 modules covering validators, calibration, LOCO inference, causal DML, async REST API, & model registry |
 
 ![SSIF Executive Research Observatory](docs/screenshots/01_executive_overview.png)
 *Figure 1: The SSIF Research Observatory Executive Dashboard (ssif-research.streamlit.app). Features dimensional elevation cards, glassmorphic research context panels, and live framework KPIs across 79,239 longitudinal student-semester records.*
@@ -153,7 +153,7 @@ flowchart TD
         D1["Streamlit Cloud Live Observatory<br/>(7 Interactive Views)"]
         D2["Camera-Ready IEEE Paper PDF<br/>(Automated Tectonic Engine)"]
         D3["Master Kaggle Publication Suite<br/>(Standalone Notebook & Article)"]
-        D4["Continuous Integration (CI)<br/>(82/82 Pytest Automated Tests)"]
+        D4["Continuous Integration (CI)<br/>(105/105 Pytest Automated Tests)"]
     end
 
     A1 --> V1 & V2 & V3
@@ -197,7 +197,7 @@ flowchart TD
 
 ```
   PHASE 0 ──► PHASE 1 ──► PHASE 2 ──► PHASE 3 ──► PHASE 4 ──► PHASE 5 ──► PHASES 6-7 ──► PHASE 8 ──► PHASE 9 ──► PHASE 10 ──► PHASE 11
-  Governance   Scaffold    Auditing   Retention   Placement    Bridge     DLSM Gate     Recourse   Dashboard    82 Tests     Paper/PDF
+  Governance   Scaffold    Auditing   Retention   Placement    Bridge     DLSM Gate     Recourse   Dashboard   105 Tests     Paper/PDF
 ```
 
 ---
@@ -766,7 +766,7 @@ flowchart TD
   5. *Structural Group/Temporal Drift:* Tests performance differences between random and grouped cross-validation splits.
   6. *Demographic Fairness Screen:* Checks four-fifths rule adverse impact ratios across sensitive cohorts.
   7. *Literature Plausibility Benchmark:* Verifies that reported performance aligns with published behavioral science caps.
-- **Automated Pytest Suite ([`tests/unit/`](file:///c:/Users/Lenovo/Downloads/SSIF/tests/unit/)):** Full test suite at **82/82 unit and integration tests** (16 test modules) executing in 34 seconds on GitHub Actions CI.
+- **Automated Pytest Suite ([`tests/unit/`](file:///c:/Users/Lenovo/Downloads/SSIF/tests/unit/)):** Full test suite at **105/105 unit and integration tests** (20 test modules including `pytest-asyncio` concurrent API verification) executing on GitHub Actions CI.
 
 #### Engineering Decisions & Scientific Rationale
 - **Zero-Dependency Architecture:** Built with pure Python, standard NumPy, and scikit-learn so it can be copied into any research environment and executed immediately on raw CSVs.
@@ -988,12 +988,15 @@ The 62 governance rules are not bureaucracy — they changed the results:
 | `RULE-017` | Requires bootstrap ARI > 0.70 before naming phenotypes | Arbitrary unstable cluster labeling | Stability-validated phenotype discovery (ARI = 0.9703, B=1000) |
 | `RULE-061` | Calibrates DLSM results against literature benchmark | Unanchored ΔAUROC claim | Literature-grounded null result (Orben & Przybylski, 2019) |
 
-### 📋 Epistemic Integrity Documents
+### 📋 Epistemic Integrity & Reference Documents
 
-Two dedicated documents provide complete transparency:
+Dedicated companion specifications decouple detailed schemas, methodology math, and epistemic bounds cleanly from this overview:
 
+- **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)** — Full scientific methodology specification: the 62 governance rules, temporal GroupKFold pipeline, Brier/ECE/MCE probability calibration, Robinson DML & E-value sensitivity, L1 algorithmic recourse, and generalized LOCO attribution.
+- **[`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md)** — Verified column-level schema, empirical variable bounds, structural missingness protocols, and FERPA privacy classifications for SSIF-A (`79,239` records) and SSIF-B (`215` candidates).
 - **[`CLAIMS_AND_EVIDENCE.md`](CLAIMS_AND_EVIDENCE.md)** — Maps every major claim to its evidence, statistical design, limitations, and epistemic strength (Predictive / Associational / Conditional Causal / Negative Finding / Governance Decision).
 - **[`RED_TEAM.md`](RED_TEAM.md)** — Proactively presents the strongest possible attacks against each major finding, with current defense status and what would be required to establish stronger claims.
+- **[`docs/PROJECT_ANALYSIS.md`](docs/PROJECT_ANALYSIS.md)** — Architectural review ledger tracking epistemic, security, calibration, and reproducibility hardening upgrades.
 
 
 
@@ -1009,7 +1012,7 @@ pip install -r requirements.txt
 pip install --no-deps -e .
 ```
 
-### 2. Run Automated Pytest Suite (82 Tests Across All 16 Modules)
+### 2. Run Automated Pytest Suite (105 Tests Across All 20 Modules)
 ```bash
 pytest tests/ -v
 ```
@@ -1077,11 +1080,14 @@ streamlit run app/main.py
 
 ```
 SSIF/
-├── .github/workflows/ci.yml      # CI/CD pipeline running 82 tests on Python 3.11 & 3.12
+├── .github/workflows/ci.yml      # CI/CD pipeline running 105 tests on Python 3.11 & 3.12
 ├── .streamlit/config.toml        # Observatory dark HSL research theme
+├── .env.example                  # Security & PRNG environment configuration template
 ├── api/                          # Deployment-ready Research FastAPI REST Microservice
-│   ├── main.py                   # REST endpoints (/v1/retention, /v1/recourse, /v1/placement, /v1/causal)
-│   └── schemas.py                # Pydantic v2 input/output payload models
+│   ├── auth.py                   # Constant-time X-API-Key guard & fail-closed production mode
+│   ├── main.py                   # Deserialized model REST endpoints (/v1/retention, /v1/recourse, /v1/placement, /v1/causal)
+│   └── schemas.py                # Pydantic v2 input/output payload models with 95% CIs
+├── artifacts/models/             # Serialized joblib model pipelines, bootstrap ensembles & metadata
 ├── app/                          # Deployment-ready Research Streamlit Observatory
 │   ├── main.py                   # 9-view interactive research dashboard & policy lab
 │   └── components.py             # Custom HSL cards, Plotly themes & limitation banners
@@ -1107,6 +1113,9 @@ SSIF/
 ├── Dockerfile                    # Production multi-stage, non-root microservice container
 ├── docker-compose.yml            # Multi-container orchestration (FastAPI + Streamlit)
 ├── docs/                         # Governance constitution & specifications
+│   ├── DATA_DICTIONARY.md        # Verified column schemas, ranges & missingness protocols
+│   ├── METHODOLOGY.md            # Formal mathematical methodology & calibration specs
+│   ├── PROJECT_ANALYSIS.md       # Architectural review & SSIF 2.0 hardening ledger
 │   ├── PRD.md                    # Research Requirements Document (v2.0)
 │   ├── System Architecture.md    # End-to-end architectural blueprints (v2.0)
 │   ├── Rules.md                  # 62 scientific & engineering governance rules
@@ -1148,15 +1157,21 @@ SSIF/
 │   ├── config.py                 # Pydantic configuration loader
 │   ├── data_loader.py            # Clean loaders with Gender canonicalization
 │   ├── logger.py                 # Leveled structured logging
-│   ├── validation/               # Schema validators & leakage detectors
+│   ├── reproducibility.py        # Centralized PRNG seed & context registry
+│   ├── models/                   # Shared evaluation, ECE/MCE calibration, LOCO ablation & joblib registry
+│   ├── validation/               # Schema validators, leakage detectors & missingness indicators
 │   ├── retention/                # Trajectories, GroupKFold benchmark, survival, resilience
 │   ├── placement/                # Decoupled classification & conditional compensation
-│   ├── dlsm/                     # Compatibility gate & 5-fold feature ablation
+│   ├── dlsm/                     # Compatibility gate & generalized LOCO feature ablation
 │   ├── explainability/           # SHAP TreeExplainer & algorithmic recourse engine
 │   └── cross_dataset/            # Synthesis analytics & Wasserstein representation bridge
-├── tests/unit/                   # 82 Automated unit & integration tests across 16 test modules
+├── tests/unit/                   # 105 Automated unit & integration tests across 20 test modules
+│   ├── test_api.py               # Sync & pytest-asyncio concurrent REST endpoint & auth tests
+│   ├── test_calibration.py       # ECE, MCE, reliability curves & Platt calibration tests
+│   ├── test_loco_ablation.py     # Generalized Leave-One-Covariate-Out inference tests
+│   ├── test_model_registry.py    # Model serialization, bootstrap CI & causal lookup tests
+│   ├── test_reproducibility.py   # Global seed configuration & deterministic RNG context tests
 │   ├── test_causal_ml.py         # Double ML PLR, AIPW, CATE, and E-value tests
-│   ├── test_api.py               # FastAPI TestClient endpoint verification tests
 │   ├── test_kaggle_release.py    # Kaggle manifest and metadata bundle tests
 │   ├── test_security_privacy.py  # FERPA, quasi-identifier & CORS security regression tests
 │   ├── test_experiments.py       # Validation suite for EXP-001 through EXP-005

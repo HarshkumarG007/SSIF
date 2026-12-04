@@ -357,6 +357,21 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 
 ---
 
+## PHASE 15 — SSIF 2.0 ARCHITECTURE HARDENING, CALIBRATION, LOCO INFERENCE & REGISTRY (COMPLETED)
+
+| ID | Title | Status | Dependencies |
+|---|---|---|---|
+| TASK-167 | Probability Calibration Diagnostics & Reliability Curves (`src/models/base.py`, `src/placement/models.py`, `test_calibration.py`) | `[✓]` | Phase 3, 4 |
+| TASK-168 | Model Artifact Registry & Deserialized Inference (`src/models/registry.py`: retention, placement + B=200 bootstrap CI, salary Ridge) | `[✓]` | Phase 3, 4, 14 |
+| TASK-169 | Missingness-as-a-Feature Transformer Integration (`MissingnessIndicatorTransformer` & retention pipeline support) | `[✓]` | Phase 2, 3 |
+| TASK-170 | Centralized PRNG Seed & Context Management (`src/reproducibility.py`, `src/config.py`, `test_reproducibility.py`) | `[✓]` | Phase 1 |
+| TASK-171 | Generalized Leave-One-Covariate-Out (LOCO) Inference Engine (`src/models/ablation.py`, `src/dlsm/effectiveness_test.py`, `test_loco_ablation.py`) | `[✓]` | Phase 3, 7 |
+| TASK-172 | Persist Complete Double ML Causal Benchmarks Including Work-Hours Relief (`src/causal/benchmarks.py` -> `/v1/causal/estimate`) | `[✓]` | Phase 14 |
+| TASK-173 | FastAPI Security Hardening & Async Concurrency Tests (`api/auth.py` `X-API-Key`, `.env.example`, `pytest-asyncio` tests -> 105/105 passing) | `[✓]` | Phase 14 |
+| TASK-174 | Verified Empirical Data Dictionary & Formal Methodology Spec (`docs/DATA_DICTIONARY.md`, `docs/METHODOLOGY.md`, `README.md` sync) | `[✓]` | All phases |
+
+---
+
 ## STOP CONDITIONS
 
 The project must STOP and surface a conflict if any of the following occur:

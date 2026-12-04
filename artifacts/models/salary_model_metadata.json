@@ -1,0 +1,21 @@
+{
+  "dataset": "Placement_Data_Full_Class.csv (Placed only)",
+  "n_placed": 148,
+  "features": [
+    "ssc_p",
+    "hsc_p",
+    "degree_p",
+    "etest_p",
+    "mba_p",
+    "workex_Yes",
+    "specialisation_Mkt&HR"
+  ],
+  "cv_rmse": 95076.5,
+  "cv_r2": -0.042,
+  "salary_q25": 240000.0,
+  "salary_median": 265000.0,
+  "salary_q75": 300000.0,
+  "random_state": 42,
+  "model_name": "salary_model",
+  "artifact_path": "C:\\Users\\Lenovo\\Downloads\\SSIF\\artifacts\\models\\salary_model.joblib"
+}

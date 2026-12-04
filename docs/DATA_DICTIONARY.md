@@ -33,26 +33,26 @@ The Student Success Intelligence Framework operates over two distinct institutio
 | Variable Name | Storage Type | Domain / Range | Role in Pipeline | Missing Rate | FERPA / Privacy Level |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `Student_ID` | `string` (object) | `STU_00001` .. `STU_20000` | Group Identifier (CV) | 0.0% | Pseudonymized Identifier |
-| `Age` | `int64` | [17, 35] | Static Demographic Feature | 0.0% | Protected Demographic |
-| `Gender` | `string` (object) | `{"Female", "Male", "Non-Binary"}` | Fairness Audit / Covariate | 0.0% | Sensitive Characteristic |
+| `Age` | `int64` | [17, 37] | Static Demographic Feature | 0.0% | Protected Demographic |
+| `Gender` | `string` (object) | `{"Female", "Male", "Other", "Prefer not to say"}` (canonicalized by `data_loader.py` from raw aliases) | Fairness Audit / Covariate | 0.0% | Sensitive Characteristic |
 | `First_Generation` | `int64` | `{0, 1}` | Socioeconomic Covariate | 0.0% | Protected Background |
-| `Family_Income` | `float64` | [0.0, 250000.0] | Socioeconomic Covariate | 4.55% (3,604) | Highly Confidential |
-| `Household_Size` | `int64` | [1, 10] | Socioeconomic Covariate | 0.0% | Confidential |
-| `Housing_Status` | `string` (object) | `{"On-Campus", "Off-Campus", "With Family"}` | Environmental Feature | 0.0% | Operational Metadata |
-| `Scholarship` | `int64` | `{0, 1}` | Policy Treatment Leaver | 0.0% | Institutional Award Record |
-| `Tuition_Base` | `int64` | [5000, 35000] | Institutional Parameter | 0.0% | Financial Record |
+| `Family_Income` | `float64` | [3000.0, 488000.0] | Socioeconomic Covariate | 4.55% (3,604) | Highly Confidential |
+| `Household_Size` | `int64` | [1, 6] | Socioeconomic Covariate | 0.0% | Confidential |
+| `Housing_Status` | `string` (object) | `{"On-Campus", "Off-Campus", "With Parents"}` | Environmental Feature | 0.0% | Operational Metadata |
+| `Scholarship` | `int64` | `{0, 1}` | Policy Treatment Lever | 0.0% | Institutional Award Record |
+| `Tuition_Base` | `int64` | [15000, 45000] | Institutional Parameter | 0.0% | Financial Record |
 | `Semester` | `int64` | [1, 8] | Temporal Sequence Index | 0.0% | Academic Progress Anchor |
-| `Course_Load` | `int64` | [3, 21] | Academic Intensity Feature | 0.0% | Enrolled Credit Hours |
-| `Work_Hours` | `float64` | [0.0, 60.0] | Structural Stressor Feature | 0.0% | Employment Burden |
-| `Emergency_Expense` | `float64` | [0.0, 5000.0] | Financial Shock Feature | 0.0% | Acute Vulnerability |
-| `Sem_GPA` | `float64` | [0.00, 4.00] | Performance History Feature | 0.0% | Academic Record |
-| `Attendance` | `float64` | [0.0, 100.0] | Engagement History Feature | 0.0% | LMS/Classroom Record |
-| `LMS_Logins` | `float64` | [0.0, 300.0] | Engagement History Feature | 1.09% (867) | Telemetry Record |
-| `Advising_Visits` | `int64` | [0, 15] | Intervention / Support Feature | 0.0% | Institutional Support Log |
-| `Failed_Courses` | `int64` | [0, 6] | Academic Shock Feature | 0.0% | Academic Standing Record |
-| `Financial_Stress` | `float64` | [1.0, 5.0] | Psychosocial Survey Feature | 0.0% | Self-Reported Survey |
+| `Course_Load` | `int64` | [9, 21] | Academic Intensity Feature | 0.0% | Enrolled Credit Hours |
+| `Work_Hours` | `float64` | [0.0, 40.0] | Structural Stressor Feature | 0.0% | Employment Burden |
+| `Emergency_Expense` | `float64` | [0.0, 3998.0] | Financial Shock Feature | 0.0% | Acute Vulnerability |
+| `Sem_GPA` | `float64` | [0.44, 3.96] | Performance History Feature | 0.0% | Academic Record |
+| `Attendance` | `float64` | [-2.0, 105.0] (raw telemetry includes outliers) | Engagement History Feature | 0.0% | LMS/Classroom Record |
+| `LMS_Logins` | `float64` | [12.0, 116.0] | Engagement History Feature | 1.09% (867) | Telemetry Record |
+| `Advising_Visits` | `int64` | [0, 3] | Intervention / Support Feature | 0.0% | Institutional Support Log |
+| `Failed_Courses` | `int64` | [0, 5] | Academic Shock Feature | 0.0% | Academic Standing Record |
+| `Financial_Stress` | `float64` | [1.0, 18.60] | Psychosocial Survey Feature | 0.0% | Self-Reported Survey |
 | `Target_Dropout_Next_Sem` | `int64` | `{0, 1}` | **Primary Binary Target** | 0.0% | Administrative Outcome |
-| `End_of_Semester_Status` | `string` (object) | `{"Enrolled", "Dropout", "Graduated"}` | **FORBIDDEN (Leakage Gate)** | 0.0% | Current Semester Outcome |
+| `End_of_Semester_Status` | `string` (object) | `{"Enrolled", "Dropped_Out", "Graduated"}` | **FORBIDDEN (Leakage Gate)** | 0.0% | Current Semester Outcome |
 | `Censored` | `int64` | `{0, 1}` | **Survival Target / Censoring** | 0.0% | Survival Event Indicator |
 
 ### 2.2 In-Depth Semantic Definitions & Governance Constraints
@@ -60,8 +60,8 @@ The Student Success Intelligence Framework operates over two distinct institutio
 - **`Student_ID`:** Unique institutional synthetic key. Strictly used to group longitudinal folds via `GroupKFold(groups=Student_ID)` (RULE-004) to prevent intra-student cross-split data contamination.
 - **`Family_Income`:** Annual household income in USD. Contains 4.55% missingness. Diagnosed as Missing At Random (MAR); imputed strictly using training fold median or modeled with an explicit missingness indicator `Family_Income_is_missing` (RULE-007).
 - **`Semester`:** Monotonically increasing enrollment semester index. Crucial for causal time-series splits: trajectory metrics for semester $t$ are computed strictly using history where $\tau \le t$ (RULE-009).
-- **`Target_Dropout_Next_Sem`:** Binary indicator ($y=1$ if the student departs the institution prior to completing semester $t+1$; $y=0$ if the student persists or graduates). Overall panel departure prevalence is ~12.4%.
-- **`End_of_Semester_Status` (RULE-010 Strict Stop):** Administrative resolution for current semester $t$. **Strictly prohibited as a predictor feature.** Inclusion causes 100% label leakage (AUROC $\to 1.0000$) because a status of `"Dropout"` perfectly reveals $y=1$. Enforced automatically by `check_retention_leakage()`.
+- **`Target_Dropout_Next_Sem`:** Binary indicator ($y=1$ if the student departs the institution prior to completing semester $t+1$; $y=0$ if the student persists or graduates). Overall panel departure prevalence is **8.73%** (6,917 of 79,239 records).
+- **`End_of_Semester_Status` (RULE-010 Strict Stop):** Administrative resolution for current semester $t$. **Strictly prohibited as a predictor feature.** Inclusion causes 100% label leakage (AUROC $\to 1.0000$) because a status of `"Dropped_Out"` perfectly reveals $y=1$. Enforced automatically by `check_retention_leakage()`.
 - **`Censored` (RULE-010 Strict Stop):** Right-censoring indicator for survival analysis ($C=1$ if student is still enrolled or graduated at study termination without departure; $C=0$ if departure event was observed). Forbidden in classification feature sets.
 
 ---
@@ -74,7 +74,7 @@ The Student Success Intelligence Framework operates over two distinct institutio
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `sl_no` | `int64` | [1, 215] | Candidate Row ID | 0.0% | Dropped during modeling |
 | `gender` | `string` (object) | `{"M", "F"}` | Fairness Audit / Covariate | 0.0% | Sensitive characteristic |
-| `ssc_p` | `float64` | [40.89, 89.00] | Secondary School Percentage (10th) | 0.0% | Quasi-identifier (binned) |
+| `ssc_p` | `float64` | [40.89, 89.40] | Secondary School Percentage (10th) | 0.0% | Quasi-identifier (binned) |
 | `ssc_b` | `string` (object) | `{"Central", "Others"}` | School Board Category | 0.0% | Secondary educational board |
 | `hsc_p` | `float64` | [37.00, 97.70] | Higher Secondary Percentage (12th) | 0.0% | Quasi-identifier (binned) |
 | `hsc_b` | `string` (object) | `{"Central", "Others"}` | School Board Category | 0.0% | High school educational board |
@@ -129,9 +129,10 @@ All trajectory features for student $i$ at semester $t$ are derived exclusively 
 
 | Feature Name | Formulation | Interpretation |
 | :--- | :--- | :--- |
-| `academic_progression` | $hsc\_p - ssc\_p$ | High school academic growth trajectory |
-| `degree_deviation` | $degree\_p - \overline{degree\_p}$ | Performance relative to cohort undergraduate baseline |
-| `composite_academic_score` | $0.2 \cdot ssc + 0.3 \cdot hsc + 0.5 \cdot degree$ | Weighted long-term academic standing |
+| `academic_progression` | `hsc_p - ssc_p` | High school academic growth trajectory |
+| `degree_deviation` | `degree_p - hsc_p` | Performance shift from higher secondary to undergraduate |
+| `composite_academic_score` | $0.25 \cdot \text{ssc} + 0.25 \cdot \text{hsc} + 0.25 \cdot \text{degree} + 0.25 \cdot \text{mba}$ | Equal-weighted multi-stage academic standing |
+| `etest_academic_ratio` | `etest_p / max(degree_p, 1.0)` | Ratio of technical employability score to degree performance |
 
 ---
 

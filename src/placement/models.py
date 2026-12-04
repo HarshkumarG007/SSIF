@@ -26,6 +26,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import (
@@ -45,6 +46,7 @@ from sklearn.preprocessing import StandardScaler
 from src.data_loader import load_placement
 from src.logger import get_module_logger
 from src.models.base import compute_ece, compute_mce
+from src.reproducibility import resolve_seed
 from src.placement.features import (
     prepare_placement_classification_data,
     prepare_salary_regression_data,
@@ -76,12 +78,13 @@ class SalaryRegressionSummary:
 
 def run_placement_classification_benchmark(
     n_splits: int = 5,
-    random_state: int = 42,
+    random_state: int | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """
     Run 5-Fold Stratified CV on Placement Status classification.
     """
-    logger.info("=== Starting Placement Classification Benchmark (N=215) ===")
+    _seed = resolve_seed(random_state)
+    logger.info("=== Starting Placement Classification Benchmark (N=215, seed=%d) ===", _seed)
     df = load_placement()
     X, y, feature_names = prepare_placement_classification_data(df, include_engineered=True)
 
@@ -89,17 +92,17 @@ def run_placement_classification_benchmark(
         "Tier 0: Majority Class": None,
         "Tier 1: Logistic Regression": Pipeline([
             ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(class_weight="balanced", random_state=random_state, max_iter=1000)),
+            ("clf", LogisticRegression(class_weight="balanced", random_state=_seed, max_iter=1000)),
         ]),
         "Tier 3: Random Forest": RandomForestClassifier(
-            n_estimators=100, max_depth=6, class_weight="balanced", random_state=random_state
+            n_estimators=100, max_depth=6, class_weight="balanced", random_state=_seed
         ),
         "Tier 4: HistGBM": HistGradientBoostingClassifier(
-            max_iter=100, max_depth=4, class_weight="balanced", random_state=random_state
+            max_iter=100, max_depth=4, class_weight="balanced", random_state=_seed
         ),
     }
 
-    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=_seed)
     results = []
 
     for name, model in models.items():
@@ -120,7 +123,7 @@ def run_placement_classification_benchmark(
                 X_tr, y_tr = X.iloc[train_idx], y.iloc[train_idx]
                 X_te, y_te = X.iloc[test_idx], y.iloc[test_idx]
 
-                m = model
+                m = clone(model)
                 m.fit(X_tr, y_tr)
                 p = m.predict_proba(X_te)[:, 1]
                 oof_probs[test_idx] = p
@@ -160,26 +163,27 @@ def run_placement_classification_benchmark(
 
 def run_salary_regression_benchmark(
     n_splits: int = 5,
-    random_state: int = 42,
+    random_state: int | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """
     Run 5-Fold CV on Salary Regression for placed candidates (N=148).
     """
-    logger.info("=== Starting Salary Regression Benchmark (N=148) ===")
+    _seed = resolve_seed(random_state)
+    logger.info("=== Starting Salary Regression Benchmark (N=148, seed=%d) ===", _seed)
     df = load_placement()
     X, y, feature_names = prepare_salary_regression_data(df, include_engineered=True)
 
     models = {
         "Tier 1: Ridge Regression": Pipeline([
             ("scaler", StandardScaler()),
-            ("reg", Ridge(alpha=10.0, random_state=random_state)),
+            ("reg", Ridge(alpha=10.0, random_state=_seed)),
         ]),
         "Tier 3: Random Forest Regressor": RandomForestRegressor(
-            n_estimators=100, max_depth=5, random_state=random_state
+            n_estimators=100, max_depth=5, random_state=_seed
         ),
     }
 
-    kf = KFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    kf = KFold(n_splits=n_splits, shuffle=True, random_state=_seed)
     results = []
 
     for name, model in models.items():
@@ -190,8 +194,9 @@ def run_salary_regression_benchmark(
             X_tr, y_tr = X.iloc[train_idx], y.iloc[train_idx]
             X_te, y_te = X.iloc[test_idx], y.iloc[test_idx]
 
-            model.fit(X_tr, y_tr)
-            preds = model.predict(X_te)
+            reg = clone(model)
+            reg.fit(X_tr, y_tr)
+            preds = reg.predict(X_te)
             oof_preds[test_idx] = preds
             fold_r2s.append(float(r2_score(y_te, preds)))
 

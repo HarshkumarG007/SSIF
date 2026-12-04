@@ -8,7 +8,10 @@
       0.039849561967063324
     ],
     "p_value": 0.0031857582356411562,
-    "e_value": 1.181758066207659
+    "e_value": 1.181758066207659,
+    "method": "DoubleML-PLR",
+    "n_samples": 11897,
+    "interpretation": "Awarding an institutional scholarship is associated with an estimated +0.024 GPA point shift per semester (p=3.19e-03), assuming the specified Double ML identification conditions hold."
   },
   "scholarship_dropout_ate": {
     "ate": -0.046574452229295064,
@@ -18,7 +21,36 @@
       -0.028392920435780546
     ],
     "p_value": 5.145536692285901e-07,
-    "e_value": 1.2711690004596041
+    "e_value": 1.2711690004596041,
+    "method": "DoubleML-AIPW",
+    "n_samples": 11897,
+    "interpretation": "Awarding an institutional scholarship is associated with an estimated -4.66 percentage point change in next-semester departure probability (p=5.15e-07), assuming conditional exchangeability on the included baseline confounders."
+  },
+  "work_hours_relief_gpa_ate": {
+    "ate": 0.020946875632879017,
+    "se": 0.007730659819483186,
+    "ci_95": [
+      0.005794782386691972,
+      0.036098968879066065
+    ],
+    "p_value": 0.006736755270689843,
+    "e_value": 1.1681911909914842,
+    "method": "DoubleML-PLR",
+    "n_samples": 11897,
+    "interpretation": "Limiting external employment to <=15 hrs/week is associated with an estimated +0.021 GPA point lift per semester (p=6.74e-03), assuming conditional exchangeability on baseline covariates."
+  },
+  "work_hours_relief_dropout_ate": {
+    "ate": 0.007695276120008838,
+    "se": 0.010747031053409498,
+    "ci_95": [
+      -0.013368904744673778,
+      0.028759456984691453
+    ],
+    "p_value": 0.4739682587758538,
+    "e_value": 1.0959555443974447,
+    "method": "DoubleML-AIPW",
+    "n_samples": 11897,
+    "interpretation": "Limiting external employment to <=15 hrs/week shows an estimated +0.77 percentage point direct effect on next-semester departure (p=0.474) once GPA/attendance/financial stress are conditioned on."
   },
   "cate_interaction_terms": {
     "First_Generation": -0.008321168537349651,

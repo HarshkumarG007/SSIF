@@ -12,6 +12,7 @@ class HealthResponse(BaseModel):
     status: str = "healthy"
     version: str = "2.0.0"
     engine: str = "Student Success Intelligence Framework (SSIF)"
+    auth_mode: str = "development-open"
     regulatory_frameworks: list[str] = [
         "EU AI Act Annex III (High-Risk AI Systems / Art. 14)",
         "FERPA (20 U.S.C. § 1232g)",
@@ -36,10 +37,10 @@ class RiskPredictionResponse(BaseModel):
     """Calibrated academic departure risk score with confidence intervals."""
     student_id: Optional[str]
     calibrated_dropout_prob: float
-    risk_level: str  # "Low", "Moderate", "Elevated", "Critical"
+    risk_level: str  # "Low Risk (Safe Persistence)", "Moderate Risk", "Elevated Risk", "Critical Risk"
     confidence_interval_95: list[float]
     primary_risk_drivers: list[str]
-    brier_score_calibration: float = 0.1768
+    brier_score_calibration: float = 0.0696
     regulatory_notice: str = (
         "Advisory decision-support estimate. Must not be used for automated punitive or exclusionary "
         "determinations without human academic counseling oversight (EU AI Act Art. 14 / FERPA compliant)."

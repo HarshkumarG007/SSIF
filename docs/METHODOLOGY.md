@@ -158,9 +158,15 @@ The placement dataset represents an authentic institutional reality: small cohor
 
 ### 6.2 Uncertainty Intervals in API Output
 
-Rather than returning overconfident 4-decimal point estimates, the production API calculates 95% confidence intervals reflecting sample scale:
-$$\text{SE}_{\text{logit}} \approx \sqrt{\frac{1}{N \cdot p (1-p)}}$$
-$$\text{CI}_{95} = \left[ \sigma(\text{logit} - 1.96 \cdot \text{SE}), \sigma(\text{logit} + 1.96 \cdot \text{SE}) \right]$$
+Rather than returning overconfident 4-decimal point estimates, the production API reports empirical 95% confidence intervals grounded in model uncertainty:
+- **Placement Readiness ($N=215$):** Computed via $B=200$ stratified bootstrap replicates of the regularized logistic pipeline (`[2.5th percentile, 97.5th percentile]` of bootstrapped predictions).
+- **Retention Early Warning ($N=79,239$):** Computed via the exact asymptotic Fisher Information covariance matrix $(Z^\top W Z)^{-1}$ evaluated on the logit scale (`score_retention_profile`).
+
+### 6.3 Generalized Leave-One-Covariate-Out (LOCO) Attribution
+
+To rigorously bound the marginal predictive contribution of *any* feature domain without overfitting noise, `src/models/ablation.py` evaluates `Full` vs `Without-Block` pipelines on paired cross-validation splits (`GroupKFold` for longitudinal data):
+- Quantifies $\Delta\text{AUROC}$, $\Delta\text{PR-AUC}$, $\Delta\text{Brier}$, $\Delta\text{ECE}$, fold-level 95% CIs, and paired $t$-tests.
+- Applied across 5 SSIF retention blocks: Financial Burden, Academic Performance, Engagement Telemetry, Longitudinal Trajectories, and DLSM Demographic Overlap (`reports/dlsm/loco_ablation_report.md`).
 
 ---
 

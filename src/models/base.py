@@ -31,6 +31,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import GroupKFold
 
 from src.logger import get_module_logger
+from src.reproducibility import resolve_seed
 
 logger = get_module_logger("models.base")
 
@@ -51,6 +52,8 @@ class ClassificationMetrics:
     recall: float
     fold_aurocs: list[float] = field(default_factory=list)
     fold_pr_aucs: list[float] = field(default_factory=list)
+    fold_briers: list[float] = field(default_factory=list)
+    fold_eces: list[float] = field(default_factory=list)
     auroc_std: float = 0.0
     mce: float = 0.0
     reliability_curve: dict[str, Any] = field(default_factory=dict)
@@ -175,6 +178,8 @@ def compute_classification_metrics(
     threshold: float = 0.5,
     fold_aurocs: list[float] | None = None,
     fold_pr_aucs: list[float] | None = None,
+    fold_briers: list[float] | None = None,
+    fold_eces: list[float] | None = None,
 ) -> ClassificationMetrics:
     """Compute comprehensive classification metrics."""
     y_pred = (y_prob >= threshold).astype(int)
@@ -194,6 +199,8 @@ def compute_classification_metrics(
 
     aurocs = fold_aurocs or [auroc]
     pr_aucs = fold_pr_aucs or [pr_auc]
+    briers = fold_briers or [brier]
+    eces = fold_eces or [ece]
     auroc_std = float(np.std(aurocs)) if len(aurocs) > 1 else 0.0
 
     return ClassificationMetrics(
@@ -211,6 +218,8 @@ def compute_classification_metrics(
         recall=rec,
         fold_aurocs=aurocs,
         fold_pr_aucs=pr_aucs,
+        fold_briers=briers,
+        fold_eces=eces,
         auroc_std=auroc_std,
         mce=mce,
         reliability_curve=rel_curve,
@@ -244,7 +253,7 @@ def evaluate_grouped_model(
     model_name: str = "Model",
     feature_set: str = "Default",
     n_splits: int = 5,
-    random_state: int = 42,
+    random_state: int | None = None,
 ) -> tuple[ClassificationMetrics, np.ndarray]:
     """
     Perform 5-fold GroupKFold cross-validation ensuring zero student-level leakage.
@@ -261,14 +270,17 @@ def evaluate_grouped_model(
     Returns:
         (metrics, oof_probabilities)
     """
+    _seed = resolve_seed(random_state)
     logger.info(
-        "[Evaluation] Running %d-fold GroupKFold for '%s' (%s features, N=%d, Groups=%d)...",
-        n_splits, model_name, feature_set, len(X), groups.nunique()
+        "[Evaluation] Running %d-fold GroupKFold for '%s' (%s features, N=%d, Groups=%d, seed=%d)...",
+        n_splits, model_name, feature_set, len(X), groups.nunique(), _seed
     )
     gkf = GroupKFold(n_splits=n_splits)
     oof_probs = np.zeros(len(y), dtype=float)
     fold_aurocs = []
     fold_pr_aucs = []
+    fold_briers = []
+    fold_eces = []
 
     X_mat = X.values if isinstance(X, pd.DataFrame) else X
     y_arr = y.values if isinstance(y, pd.Series) else y
@@ -293,8 +305,12 @@ def evaluate_grouped_model(
 
         fold_auc = float(roc_auc_score(y_test, probs))
         fold_pr = float(average_precision_score(y_test, probs))
+        fold_brier = float(brier_score_loss(y_test, probs))
+        fold_ece = compute_ece(y_test, probs)
         fold_aurocs.append(fold_auc)
         fold_pr_aucs.append(fold_pr)
+        fold_briers.append(fold_brier)
+        fold_eces.append(fold_ece)
 
         logger.debug(
             "Fold %d/%d: AUROC=%.4f, PR-AUC=%.4f",
@@ -308,6 +324,8 @@ def evaluate_grouped_model(
         feature_set=feature_set,
         fold_aurocs=fold_aurocs,
         fold_pr_aucs=fold_pr_aucs,
+        fold_briers=fold_briers,
+        fold_eces=fold_eces,
     )
 
     logger.info(

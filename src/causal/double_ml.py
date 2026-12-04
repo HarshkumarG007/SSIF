@@ -29,6 +29,7 @@ from sklearn.linear_model import Ridge, LogisticRegression
 from sklearn.model_selection import KFold, GroupKFold
 
 from src.logger import get_module_logger
+from src.reproducibility import resolve_seed
 
 logger = get_module_logger("causal.double_ml")
 
@@ -102,12 +103,13 @@ class DoubleMLPLR:
         model_y: BaseEstimator | None = None,
         model_d: BaseEstimator | None = None,
         n_splits: int = 5,
-        random_state: int = 42,
+        random_state: int | None = None,
     ):
-        self.model_y = model_y or HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=random_state)
-        self.model_d = model_d or HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=random_state)
+        _seed = resolve_seed(random_state)
+        self.model_y = model_y or HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=_seed)
+        self.model_d = model_d or HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=_seed)
         self.n_splits = n_splits
-        self.random_state = random_state
+        self.random_state = _seed
 
     def fit(
         self,
@@ -210,13 +212,14 @@ class DoubleMLAIPW:
         model_outcome: BaseEstimator | None = None,
         n_splits: int = 5,
         trim_eps: float = 0.02,
-        random_state: int = 42,
+        random_state: int | None = None,
     ):
-        self.model_propensity = model_propensity or HistGradientBoostingClassifier(max_iter=100, max_depth=5, random_state=random_state)
-        self.model_outcome = model_outcome or HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=random_state)
+        _seed = resolve_seed(random_state)
+        self.model_propensity = model_propensity or HistGradientBoostingClassifier(max_iter=100, max_depth=5, random_state=_seed)
+        self.model_outcome = model_outcome or HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=_seed)
         self.n_splits = n_splits
         self.trim_eps = trim_eps
-        self.random_state = random_state
+        self.random_state = _seed
 
     def fit(
         self,

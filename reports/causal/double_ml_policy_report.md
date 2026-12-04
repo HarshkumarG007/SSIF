@@ -12,6 +12,8 @@
 |---|---|---|---|---|---|---|
 | Institutional Scholarship | Sem_GPA Lift | DoubleML-PLR | **+0.0239** | [+0.0080, +0.0398] | 3.1858e-03 | 1.18 |
 | Institutional Scholarship | Dropout Mitigation | DoubleML-AIPW | **-0.0466** | [-0.0648, -0.0284] | 5.1455e-07 | 1.27 |
+| Work-Hours Relief (<=15h) | Sem_GPA Lift | DoubleML-PLR | **+0.0209** | [+0.0058, +0.0361] | 6.7368e-03 | 1.17 |
+| Work-Hours Relief (<=15h) | Dropout Mitigation | DoubleML-AIPW | **+0.0077** | [-0.0134, +0.0288] | 4.7397e-01 | 1.10 |
 
 ---
 

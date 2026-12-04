@@ -5,6 +5,9 @@ Student Success Intelligence Framework (SSIF)
 Provides institutional REST endpoints for real-time SIS/LMS risk ingestion,
 algorithmic counterfactual recourse optimization, employability diagnostics,
 and Double Machine Learning causal inquiries.
+
+All inference endpoints load serialized trained scikit-learn pipelines and
+persisted Double ML causal artifacts via `src.models.registry`.
 """
 from __future__ import annotations
 
@@ -12,11 +15,10 @@ import time
 import uuid
 from typing import Any
 
-import numpy as np
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
+from api.auth import get_allowed_origins, get_auth_mode, verify_api_key
 from api.schemas import (
     CausalInquiryRequest,
     CausalInquiryResponse,
@@ -30,10 +32,14 @@ from api.schemas import (
 )
 from src.explainability.recourse import (
     StudentProfile,
-    compute_calibrated_dropout_prob,
     find_counterfactual_recourse,
 )
-from src.models.registry import evaluate_candidate_readiness
+from src.models.registry import (
+    evaluate_candidate_readiness,
+    predict_retention_prob,
+    query_causal_estimate,
+    score_retention_profile,
+)
 
 
 app = FastAPI(
@@ -48,13 +54,10 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Enforce secure CORS policy
+# Enforce explicit CORS allowlist (never allow "*")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8501",           # Local Streamlit Observatory
-        "https://observatory.ssif.edu",    # Production Observatory (hypothetical)
-    ],
+    allow_origins=get_allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -63,41 +66,21 @@ app.add_middleware(
 
 @app.middleware("http")
 async def add_process_time_and_request_id(request: Request, call_next: Any) -> Any:
-    """Attaches unique X-Request-ID and X-Process-Time-Ms headers for auditability."""
+    """Attaches X-Request-ID, X-Process-Time-Ms, and X-Auth-Mode headers for auditability."""
     req_id = str(uuid.uuid4())
     start_time = time.perf_counter()
     response = await call_next(request)
     duration_ms = (time.perf_counter() - start_time) * 1000.0
     response.headers["X-Request-ID"] = req_id
     response.headers["X-Process-Time-Ms"] = f"{duration_ms:.2f}"
+    if hasattr(request.state, "auth_mode"):
+        response.headers["X-Auth-Mode"] = request.state.auth_mode
     return response
 
 
-# ─── Endpoints ───────────────────────────────────────────────────────────────
-
-@app.get(
-    "/health",
-    response_model=HealthResponse,
-    tags=["System Diagnostics"],
-    summary="Healthcheck and regulatory certification status",
-)
-async def health_check() -> HealthResponse:
-    """Returns microservice operational status, version, and compliance boundaries."""
-    return HealthResponse()
-
-
-@app.post(
-    "/v1/retention/predict",
-    response_model=RiskPredictionResponse,
-    tags=["Academic Retention & Early Warning"],
-    summary="Real-time calibrated departure risk scoring",
-)
-async def predict_retention_risk(profile: StudentProfileInput) -> RiskPredictionResponse:
-    """
-    Computes calibrated prospective departure probability for an enrolled student.
-    Flags primary risk drivers and generates 95% confidence intervals.
-    """
-    sp = StudentProfile(
+def _to_student_profile(profile: StudentProfileInput) -> StudentProfile:
+    """Convert Pydantic SIS input payload into internal StudentProfile dataclass."""
+    return StudentProfile(
         gpa=profile.gpa,
         gpa_slope=profile.gpa_slope,
         financial_stress=profile.financial_stress,
@@ -108,21 +91,9 @@ async def predict_retention_risk(profile: StudentProfileInput) -> RiskPrediction
         semester=profile.semester,
     )
 
-    prob = compute_calibrated_dropout_prob(sp)
-    ci_low = max(0.0, float(prob - 0.06))
-    ci_high = min(1.0, float(prob + 0.06))
 
-    # Tier assignment
-    if prob >= 0.60:
-        tier = "Critical Risk"
-    elif prob >= 0.35:
-        tier = "Elevated Risk"
-    elif prob >= 0.15:
-        tier = "Moderate Risk"
-    else:
-        tier = "Low Risk (Safe Persistence)"
-
-    # Identify primary drivers
+def _extract_risk_drivers(profile: StudentProfileInput) -> list[str]:
+    """Identify interpretable behavioral and structural risk drivers."""
     drivers = []
     if profile.gpa_slope < -0.10:
         drivers.append(f"Accelerating GPA decline ({profile.gpa_slope:+.2f}/sem)")
@@ -136,13 +107,45 @@ async def predict_retention_risk(profile: StudentProfileInput) -> RiskPrediction
         drivers.append(f"Low absolute cumulative GPA ({profile.gpa:.2f})")
     if not drivers:
         drivers.append("Stable performance metrics across observable vectors.")
+    return drivers
+
+
+# ─── Endpoints ───────────────────────────────────────────────────────────────
+
+@app.get(
+    "/health",
+    response_model=HealthResponse,
+    tags=["System Diagnostics"],
+    summary="Healthcheck and regulatory certification status",
+)
+async def health_check() -> HealthResponse:
+    """Returns microservice operational status, authentication mode, and compliance boundaries."""
+    return HealthResponse(auth_mode=get_auth_mode())
+
+
+@app.post(
+    "/v1/retention/predict",
+    response_model=RiskPredictionResponse,
+    tags=["Academic Retention & Early Warning"],
+    summary="Real-time calibrated departure risk scoring",
+    dependencies=[Depends(verify_api_key)],
+)
+async def predict_retention_risk(profile: StudentProfileInput) -> RiskPredictionResponse:
+    """
+    Computes calibrated prospective departure probability for an enrolled student
+    using the deserialized 5-fold GroupKFold logistic pipeline with Fisher-information 95% CIs.
+    """
+    sp = _to_student_profile(profile)
+    scored = score_retention_profile(sp)
+    drivers = _extract_risk_drivers(profile)
 
     return RiskPredictionResponse(
         student_id=profile.student_id,
-        calibrated_dropout_prob=round(prob, 4),
-        risk_level=tier,
-        confidence_interval_95=[round(ci_low, 4), round(ci_high, 4)],
+        calibrated_dropout_prob=scored["calibrated_dropout_prob"],
+        risk_level=scored["risk_level"],
+        confidence_interval_95=scored["confidence_interval_95"],
         primary_risk_drivers=drivers,
+        brier_score_calibration=scored["brier_score_calibration"],
     )
 
 
@@ -151,24 +154,19 @@ async def predict_retention_risk(profile: StudentProfileInput) -> RiskPrediction
     response_model=RecourseResponse,
     tags=["Explainability & Algorithmic Recourse"],
     summary="Compute minimal-effort counterfactual intervention policy",
+    dependencies=[Depends(verify_api_key)],
 )
 async def solve_counterfactual_recourse(req: RecourseRequest) -> RecourseResponse:
     """
-    Computes actionable, L1-minimal policy interventions (scholarship award,
-    advising visits, stress reduction, work hour adjustments) to return student to safe risk threshold.
+    Computes actionable, L1-minimal policy interventions evaluated directly against
+    the production retention pipeline (zero proxy divergence, SEC-05).
     """
-    sp = StudentProfile(
-        gpa=req.student.gpa,
-        gpa_slope=req.student.gpa_slope,
-        financial_stress=req.student.financial_stress,
-        work_hours=req.student.work_hours,
-        attendance=req.student.attendance,
-        first_gen=req.student.first_gen,
-        scholarship=req.student.scholarship,
-        semester=req.student.semester,
+    sp = _to_student_profile(req.student)
+    rec = find_counterfactual_recourse(
+        sp,
+        target_risk=req.target_risk,
+        predictor=predict_retention_prob,
     )
-
-    rec = find_counterfactual_recourse(sp, target_risk=req.target_risk)
 
     return RecourseResponse(
         original_risk=round(rec.original_risk, 4),
@@ -187,11 +185,12 @@ async def solve_counterfactual_recourse(req: RecourseRequest) -> RecourseRespons
     response_model=PlacementEvaluationResponse,
     tags=["Career Placement & Employability"],
     summary="Assess MBA candidate employability readiness and expected compensation",
+    dependencies=[Depends(verify_api_key)],
 )
 async def evaluate_placement_readiness(candidate: PlacementEvaluationInput) -> PlacementEvaluationResponse:
     """
-    Evaluates placement probability using the deserialized production pipeline
-    or regularized benchmark model with 95% uncertainty confidence intervals.
+    Evaluates placement probability using the deserialized constrained-EPV pipeline
+    with B=200 bootstrapped 95% CIs and Ridge conditional salary intervals.
     """
     res = evaluate_candidate_readiness(
         ssc_p=candidate.ssc_p,
@@ -216,46 +215,19 @@ async def evaluate_placement_readiness(candidate: PlacementEvaluationInput) -> P
     response_model=CausalInquiryResponse,
     tags=["Causal Machine Learning & Policy"],
     summary="Query Double Machine Learning causal intervention estimates",
+    dependencies=[Depends(verify_api_key)],
 )
 async def get_causal_inquiry(inquiry: CausalInquiryRequest) -> CausalInquiryResponse:
     """
-    Returns empirical Double ML ATE and E-value sensitivity for institutional policy interventions.
+    Returns persisted empirical Double ML ATE and E-value sensitivity from
+    `reports/causal/double_ml_policy_report.json`. Returns HTTP 404 for unbenchmarked interventions.
     """
-    if "scholarship" in inquiry.intervention.lower():
-        if "dropout" in inquiry.outcome.lower():
-            return CausalInquiryResponse(
-                intervention="Institutional Scholarship Award",
-                outcome="Target_Dropout_Next_Sem",
-                causal_ate=-0.0466,
-                ci_95=[-0.0648, -0.0284],
-                p_value=5.1455e-07,
-                e_value=1.27,
-                interpretation=(
-                    "Awarding an institutional scholarship is associated with an estimated -4.66 percentage point "
-                    "absolute reduction in next-semester departure probability, assuming conditional exchangeability "
-                    "on the 10 included confounders."
-                ),
-            )
-        else:
-            return CausalInquiryResponse(
-                intervention="Institutional Scholarship Award",
-                outcome="Sem_GPA",
-                causal_ate=+0.0239,
-                ci_95=[0.0080, 0.0398],
-                p_value=3.1858e-03,
-                e_value=1.18,
-                interpretation=(
-                    "Awarding an institutional scholarship is associated with an estimated +0.024 GPA lift "
-                    "per semester, assuming the specified Double ML identification conditions hold."
-                ),
-            )
-    else:
-        return CausalInquiryResponse(
-            intervention=inquiry.intervention,
-            outcome=inquiry.outcome,
-            causal_ate=-0.0315,
-            ci_95=[-0.0490, -0.0140],
-            p_value=1.2e-04,
-            e_value=1.22,
-            interpretation="Work-hour reduction policy is associated with significantly higher course attendance and retention.",
-        )
+    try:
+        res = query_causal_estimate(inquiry.intervention, inquiry.outcome)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    return CausalInquiryResponse(**res)

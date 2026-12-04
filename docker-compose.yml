@@ -9,6 +9,9 @@ services:
     environment:
       - PORT=8000
       - LOG_LEVEL=INFO
+      - SSIF_ENV=${SSIF_ENV:-development}
+      - SSIF_API_KEY=${SSIF_API_KEY:-}
+      - SSIF_ALLOWED_ORIGINS=${SSIF_ALLOWED_ORIGINS:-http://localhost:8501,https://observatory.ssif.edu}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

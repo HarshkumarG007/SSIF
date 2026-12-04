@@ -37,6 +37,7 @@ from src.models.base import (
     MajorityClassBaseline,
     evaluate_grouped_model,
 )
+from src.reproducibility import resolve_seed
 from src.retention.features import prepare_retention_dataset
 
 logger = get_module_logger("retention.models")
@@ -45,6 +46,7 @@ logger = get_module_logger("retention.models")
 def run_retention_benchmark(
     n_splits: int = 5,
     quick_sample: int | None = None,
+    random_state: int | None = None,
 ) -> tuple[pd.DataFrame, dict[str, ClassificationMetrics]]:
     """
     Run full multi-tier benchmark on academic persistence panel.
@@ -52,11 +54,13 @@ def run_retention_benchmark(
     Args:
         n_splits: Number of GroupKFold splits.
         quick_sample: Optional row limit for fast dry-run.
+        random_state: Optional PRNG seed overriding centralized SSIF seed.
 
     Returns:
         (summary_df, detailed_metrics_dict)
     """
-    logger.info("=== Starting Academic Persistence (Retention) Benchmark ===")
+    _seed = resolve_seed(random_state)
+    logger.info("=== Starting Academic Persistence (Retention) Benchmark (seed=%d) ===", _seed)
     df_raw = load_retention()
     if quick_sample:
         df_raw = df_raw.iloc[:quick_sample].copy()
@@ -86,13 +90,14 @@ def run_retention_benchmark(
     logger.info("Running Tier 1: Logistic Regression (Static)...")
     t1_pipe = Pipeline([
         ("scaler", StandardScaler()),
-        ("clf", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=42)),
+        ("clf", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=_seed)),
     ])
     t1_metrics, _ = evaluate_grouped_model(
         t1_pipe, X_static, y, groups,
         model_name="Tier 1: Logistic Regression",
         feature_set="Static",
         n_splits=n_splits,
+        random_state=_seed,
     )
     results["Tier 1: Logistic Reg (Static)"] = t1_metrics
 
@@ -100,13 +105,14 @@ def run_retention_benchmark(
     logger.info("Running Tier 1+: Logistic Regression (Static + Trajectory)...")
     t1_aug_pipe = Pipeline([
         ("scaler", StandardScaler()),
-        ("clf", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=42)),
+        ("clf", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=_seed)),
     ])
     t1_aug_metrics, _ = evaluate_grouped_model(
         t1_aug_pipe, X_augmented, y, groups,
         model_name="Tier 1+: Logistic Regression",
         feature_set="Static + Trajectory",
         n_splits=n_splits,
+        random_state=_seed,
     )
     results["Tier 1+: Logistic Reg (Traj)"] = t1_aug_metrics
 
@@ -116,7 +122,7 @@ def run_retention_benchmark(
         n_estimators=100,
         max_depth=12,
         class_weight="balanced",
-        random_state=42,
+        random_state=_seed,
         n_jobs=-1,
     )
     t3_metrics, _ = evaluate_grouped_model(
@@ -124,6 +130,7 @@ def run_retention_benchmark(
         model_name="Tier 3: Random Forest",
         feature_set="Static",
         n_splits=n_splits,
+        random_state=_seed,
     )
     results["Tier 3: Random Forest (Static)"] = t3_metrics
 
@@ -133,7 +140,7 @@ def run_retention_benchmark(
         n_estimators=100,
         max_depth=12,
         class_weight="balanced",
-        random_state=42,
+        random_state=_seed,
         n_jobs=-1,
     )
     t3_aug_metrics, _ = evaluate_grouped_model(
@@ -141,6 +148,7 @@ def run_retention_benchmark(
         model_name="Tier 3+: Random Forest",
         feature_set="Static + Trajectory",
         n_splits=n_splits,
+        random_state=_seed,
     )
     results["Tier 3+: Random Forest (Traj)"] = t3_aug_metrics
 
@@ -150,13 +158,14 @@ def run_retention_benchmark(
         max_iter=100,
         max_depth=8,
         class_weight="balanced",
-        random_state=42,
+        random_state=_seed,
     )
     t4_metrics, _ = evaluate_grouped_model(
         t4_model, X_static, y, groups,
         model_name="Tier 4: HistGBM",
         feature_set="Static",
         n_splits=n_splits,
+        random_state=_seed,
     )
     results["Tier 4: HistGBM (Static)"] = t4_metrics
 
@@ -166,13 +175,14 @@ def run_retention_benchmark(
         max_iter=100,
         max_depth=8,
         class_weight="balanced",
-        random_state=42,
+        random_state=_seed,
     )
     t4_aug_metrics, _ = evaluate_grouped_model(
         t4_aug_model, X_augmented, y, groups,
         model_name="Tier 4+: HistGBM",
         feature_set="Static + Trajectory",
         n_splits=n_splits,
+        random_state=_seed,
     )
     results["Tier 4+: HistGBM (Traj)"] = t4_aug_metrics
 
