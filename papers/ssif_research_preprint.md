@@ -13,7 +13,7 @@
 
 Student attrition and post-graduation employability represent critical challenges in higher education worldwide. Traditional student retention models treat semester observations cross-sectionally, introducing severe data leakage while failing to capture cumulative momentum. In this paper, we present the **Student Success Intelligence Framework (SSIF)**, an open-source, mathematically audited computational framework evaluated on 79,239 longitudinal student-semester observations ($N = 20,000$ students) and an MBA employability cohort ($N = 215$). 
 
-First, we design a vectorized, closed-form ordinary least squares (OLS) trajectory engine operating with strict temporal causality ($\le t$), computing cumulative GPA slopes, volatility, and decline indices in 0.15s. Second, evaluated under 5-Fold GroupKFold cross-validation (grouped by student), our multi-tier models achieve an AUROC of 0.8014 and PR-AUC of 0.3643 (vs. 0.0860 baseline prevalence). Third, Kaplan-Meier and Cox Proportional Hazards modeling ($C = 0.7498$) reveal that first-generation students face nearly double instantaneous departure hazard ($\text{HR} = 1.98$, $p < 0.001$), while institutional scholarships reduce hazard by 48% ($\text{HR} = 0.52$). Fourth, unsupervised K-Means clustering ($k = 3$) with bootstrap stability (Adjusted Rand Index $= 0.9703$) discovers three persistent phenotypes, identifying an acute collapse cohort with a 60.3% dropout rate. Analysis of $N = 5,563$ recovering students proves that proactive academic advising increases odds of academic rebound by $+73.1\%$ per visit ($\text{OR} = 1.731$, $p < 0.001$), whereas financial stress forms the primary structural barrier ($\text{OR} = 0.666$). Finally, an empirical feature ablation study ($\Delta\text{AUROC} = -0.00005$, $p = 0.932$) rigorously disproves naive row-level integration with digital lifestyle telemetry (DLSM), while establishing a validated representation-level construct bridge.
+First, we design a vectorized, closed-form ordinary least squares (OLS) trajectory engine operating with strict temporal causality ($\le t$), computing cumulative GPA slopes, volatility, and decline indices in 0.15s. Second, evaluated under 5-Fold GroupKFold cross-validation (grouped by student), our multi-tier models achieve an AUROC of 0.8014 and PR-AUC of 0.3643 (vs. 0.0860 baseline prevalence). Third, Kaplan-Meier and Cox Proportional Hazards modeling ($C = 0.7497$) reveal that first-generation status is associated with nearly double instantaneous departure hazard ($\text{HR} = 1.98$, $p < 0.001$), while institutional scholarship receipt is associated with 48% lower hazard ($\text{HR} = 0.52$). Fourth, unsupervised K-Means clustering ($k = 3$) with bootstrap stability (Adjusted Rand Index $= 0.9703$) discovers three trajectory phenotypes, identifying an acute collapse cohort with a 60.3% dropout rate. Observational analysis of $N = 5,563$ recovering students indicates that proactive academic advising is associated with $+73.1\%$ higher odds of academic rebound per visit ($\text{OR} = 1.731$, $p < 0.001$), whereas financial stress correlates negatively with recovery ($\text{OR} = 0.666$). Finally, an empirical feature ablation study ($\Delta\text{AUROC} = -0.00005$, $p = 0.932$) detects no incremental predictive lift from naive row-level integration with digital lifestyle telemetry (DLSM) demographics, motivating a representation-level construct bridge instead.
 
 ---
 
@@ -60,7 +60,7 @@ All retention models are evaluated strictly with `GroupKFold(n_splits=5, groups=
 | **Tier 4+: HistGBM + Trajectories** | 0.7975 ± 0.0049 | 0.3521 | 0.1692 | 0.2857 |
 
 ### 3.2 Time-to-Event Survival Hazard (Cox Proportional Hazards)
-Treating graduated and currently active students as right-censored, the semi-parametric Cox model achieves Harrell's $C = 0.7498$ ($p < 0.001$):
+Treating graduated and currently active students as right-censored, the semi-parametric Cox model achieves Harrell's $C = 0.7497$ ($p < 0.001$):
 - **First-Generation Hazard Ratio:** $\text{HR} = 1.98$ (95% CI: $[1.89, 2.08]$), indicating that first-generation students face nearly double instantaneous departure risk.
 - **Institutional Scholarship Buffer:** $\text{HR} = 0.52$ (95% CI: $[0.49, 0.55]$), reducing hazard by 48%.
 - **Academic Performance:** $\text{HR} = 0.40$ per unit semester GPA increase.
@@ -93,7 +93,7 @@ We investigated whether Digital Lifestyle Spillover Modeling (DLSM) variables ca
    - Academic + Overlapping Demographics ($A_1$): $\text{AUROC} = 0.80125 \pm 0.0052$
    - $\Delta\text{AUROC} = -0.00005$ ($t = -0.089, p = 0.932$, null effect).
 
-**Scientific Verdict:** Row-level merging is mathematically unjustified and forbidden. However, representation-level construct mapping (Wasserstein distance $= 1.767$ years) proves that digital cognitive fatigue and academic strain represent parallel structural vectors in student attrition.
+**Scientific Verdict:** Row-level merging fails compatibility gating and is blocked (`NO-GO`). Representation-level construct mapping (Wasserstein distance $= 1.767$ years) summarizes cross-cohort structural alignment between digital fatigue and academic strain populations without forcing synthetic row joins.
 
 ---
 

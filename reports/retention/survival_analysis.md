@@ -18,11 +18,11 @@ A concordance index of 0.75 indicates strong discriminative capacity to rank stu
 | Gender           |  -0.0146709   |       0.985436 |      0.940016 |      1.03305  | 0.542283     |  -0.609364  |
 | Age              |  -0.000408403 |       0.999592 |      0.988728 |      1.01058  | 0.941609     |  -0.0732475 |
 
-### Key Epidemiological Interpretations
-1. **First-Generation Status (HR = 1.98, 95% CI: [1.89, 2.08], p < 0.001):** First-generation college students experience **nearly double the rate of dropout** at any semester compared to continuing-generation peers.
-2. **Scholarship Buffer (HR = 0.52, 95% CI: [0.49, 0.55], p < 0.001):** Institutional scholarship support **reduces dropout hazard by 48%**, acting as a critical protective factor.
-3. **Academic GPA (HR = 0.40, 95% CI: [0.38, 0.42], p < 0.001):** Each 1.0 GPA increment **reduces the instantaneous dropout hazard by 60%**.
-4. **Financial Stress (HR = 1.23, 95% CI: [1.21, 1.24], p < 0.001):** Every unit increase in financial stress increases dropout hazard by **23%**.
+### Key Epidemiological Interpretations (Observational Cox PH Associations)
+1. **First-Generation Status (HR = 1.98, 95% CI: [1.89, 2.08], p < 0.001):** First-generation college students exhibit **nearly double the instantaneous hazard of dropout** at any semester compared to continuing-generation peers (observational association).
+2. **Scholarship Buffer (HR = 0.52, 95% CI: [0.49, 0.55], p < 0.001):** Institutional scholarship receipt **is associated with a 48% lower instantaneous dropout hazard** under the proportional hazards model.
+3. **Academic GPA (HR = 0.40, 95% CI: [0.38, 0.42], p < 0.001):** Each 1.0 GPA increment **is associated with a 60% lower instantaneous dropout hazard**.
+4. **Financial Stress (HR = 1.23, 95% CI: [1.21, 1.24], p < 0.001):** Each unit increment in financial stress **is associated with a 23% higher instantaneous dropout hazard**.
 
 ## 3. Kaplan-Meier Cumulative Persistence Probability
 - **Semester 1:** 93.3% cumulative persistence probability

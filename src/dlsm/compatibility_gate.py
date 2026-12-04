@@ -34,16 +34,16 @@ EMPIRICAL RESULT (verified 2026-09-29):
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Optional
+from enum import StrEnum
 
 import pandas as pd
+
 from src.logger import get_module_logger
 
 logger = get_module_logger("dlsm.compatibility_gate")
 
 
-class IntegrationVerdict(str, Enum):
+class IntegrationVerdict(StrEnum):
     GO = "GO"                     # Full direct integration supported
     CONDITIONAL = "CONDITIONAL"   # Partial integration with documented transforms
     NO_GO = "NO-GO"               # Direct integration not supported
@@ -52,9 +52,9 @@ class IntegrationVerdict(str, Enum):
 @dataclass
 class VariableCompatibility:
     dlsm_variable: str
-    ssif_column: Optional[str]
+    ssif_column: str | None
     status: str         # DIRECT | PROXY | ABSENT
-    transformation: Optional[str] = None
+    transformation: str | None = None
     notes: str = ""
 
 
@@ -121,7 +121,6 @@ def run_ssif_a_vs_dlsm_b(df_ssif_a: pd.DataFrame) -> CompatibilityReport:
     Returns:
         CompatibilityReport with variable-level breakdown.
     """
-    ssif_cols_lower = {c.lower() for c in df_ssif_a.columns}
     report = CompatibilityReport(
         source_dataset="SSIF-A (Retention)",
         target_dlsm="DLSM-B (AI & Social Media Student Health)",
@@ -158,7 +157,6 @@ def run_ssif_a_vs_dlsm_b(df_ssif_a: pd.DataFrame) -> CompatibilityReport:
     report.variable_map = var_map
 
     # Compute compatibility score: only DIRECT + PROXY out of CORE vars
-    core_vars = {v.dlsm_variable for v in var_map if v.dlsm_variable in DLSM_B_CORE_VARS}
     direct_core = sum(
         1 for v in var_map
         if v.dlsm_variable in DLSM_B_CORE_VARS and v.status in ("DIRECT", "PROXY")
@@ -264,7 +262,7 @@ def generate_compatibility_markdown(reports: dict[str, CompatibilityReport]) -> 
     """Generate a markdown compatibility report for the dashboard and docs."""
     lines = [
         "# DLSM Compatibility Gate Report",
-        f"\n**Generated:** 2026-09-29  ",
+        "\n**Generated:** 2026-09-29  ",
         "**Scientific Principle:** RULE-004 — Never claim DLSM compatibility without empirical evidence.",
         "",
     ]

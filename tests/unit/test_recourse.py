@@ -2,12 +2,11 @@
 test_recourse.py — Unit tests for algorithmic counterfactual recourse engine.
 Student Success Intelligence Framework (SSIF)
 """
-import pytest
 from src.explainability.recourse import (
+    RecourseRecommendation,
     StudentProfile,
     compute_calibrated_dropout_prob,
     find_counterfactual_recourse,
-    RecourseRecommendation,
 )
 
 
@@ -42,14 +41,14 @@ def test_elevated_risk_student_generates_feasible_recourse():
     )
     orig_prob = compute_calibrated_dropout_prob(elevated_risk)
     assert orig_prob > 0.40  # Elevated risk (42.7%)
-    
+
     rec = find_counterfactual_recourse(elevated_risk, target_risk=0.20)
     assert isinstance(rec, RecourseRecommendation)
     assert rec.is_feasible is True
     assert rec.counterfactual_risk <= 0.20
     assert rec.risk_reduction_pct > 20.0
     assert len(rec.action_plan) >= 2
-    
+
     plan_text = " ".join(rec.action_plan).lower()
     assert any(term in plan_text for term in ["scholarship", "attendance", "stress", "work"])
 
@@ -66,7 +65,7 @@ def test_acute_crisis_student_triggers_emergency_review():
     )
     orig_prob = compute_calibrated_dropout_prob(crisis_student)
     assert orig_prob > 0.90
-    
+
     rec = find_counterfactual_recourse(crisis_student, target_risk=0.15)
     assert rec.is_feasible is False
     assert any("emergency" in act.lower() for act in rec.action_plan)

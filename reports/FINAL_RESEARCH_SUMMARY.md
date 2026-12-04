@@ -35,12 +35,12 @@ The **Student Success Intelligence Framework (SSIF)** investigates these challen
 
 ### 2.2 Time-to-Dropout Survival Analysis
 
-- **Model Discrimination:** Cox Proportional Hazards regression achieves **Harrell's Concordance Index $C = 0.7498$** (Partial AIC: 123,618.43, Log-Likelihood Ratio: 4,906.58, $p < 0.001$).
-- **Epidemiological Risk Multipliers:**
-  - **First-Generation Status (HR = 1.98, 95% CI: [1.89, 2.08], $p < 0.001$):** First-generation college students experience **nearly double (1.98×)** the instantaneous hazard of dropping out at any given semester.
-  - **Scholarship Protection (HR = 0.52, 95% CI: [0.49, 0.55], $p < 0.001$):** Institutional scholarship funding **reduces dropout hazard by 48%**, acting as the strongest protective intervention.
-  - **Academic GPA (HR = 0.40, 95% CI: [0.38, 0.42], $p < 0.001$):** Every 1.0 unit increase in semester GPA **cuts the hazard of departure by 60%**.
-  - **Financial Stress (HR = 1.23, 95% CI: [1.21, 1.24], $p < 0.001$):** Each increment on the 1–5 financial stress index multiplies dropout hazard by **1.23×**.
+- **Model Discrimination:** Cox Proportional Hazards regression achieves **Harrell's Concordance Index $C = 0.7497$** (Partial AIC: 123,618.43, Log-Likelihood Ratio: 4,906.58, $p < 0.001$).
+- **Epidemiological Risk Multipliers (Observational Associations):**
+  - **First-Generation Status (HR = 1.98, 95% CI: [1.89, 2.08], $p < 0.001$):** First-generation status associates with **nearly double (1.98×)** the instantaneous hazard of dropping out at any given semester.
+  - **Scholarship Protection (HR = 0.52, 95% CI: [0.49, 0.55], $p < 0.001$):** Institutional scholarship receipt **is associated with a 48% lower instantaneous dropout hazard**.
+  - **Academic GPA (HR = 0.40, 95% CI: [0.38, 0.42], $p < 0.001$):** Every 1.0 unit higher semester GPA **associates with 60% lower instantaneous departure hazard**.
+  - **Financial Stress (HR = 1.23, 95% CI: [1.21, 1.24], $p < 0.001$):** Each increment on the 1–5 financial stress index **associates with a 1.23× higher** observed dropout hazard.
 - **Kaplan-Meier Cumulative Persistence:**
   - Semester 1: **93.3%** cumulative persistence
   - Semester 4: **69.6%** cumulative persistence
@@ -81,7 +81,7 @@ To convert descriptive diagnostics into prescriptive institutional policy, SSIF 
    - Converting students from >15 hrs/week survival labor to structured on-campus work-study yields a **+0.077 GPA lift** and an expected **2.97 pp dropout risk reduction** (95% CI: [2.64, 3.29] pp).
 2. **EXP-002 (Pipeline Resilience Stress Test):**
    - Simulated 18 lifecycle attrition failure scenarios across Early (S1–S2), Mid (S3–S4), and Late (S5–S8) college stages.
-   - Stage 1 Early intervention was identified as the **highest systemic multiplier**, yielding **+81.6 additional graduates per 1,000 students** under early intervention compared to +62.6 graduates under late-stage interventions, proving that preventing early attrition compounds multiplicatively through graduation.
+   - Stage 1 Early intervention was identified as the **highest systemic multiplier**, yielding **+81.6 additional graduates per 1,000 students** under early intervention compared to +62.6 graduates under late-stage interventions, illustrating how early attrition risk compounds across subsequent semesters.
 3. **EXP-003 (Socio-Economic Fairness Audit):**
    - Evaluated the demographic achievability of the empirical 65% degree GPA hiring threshold.
    - Income quartile Q1 (lowest income) students achieve the threshold at significantly lower rates than Q4 peers, encoding socio-economic disparities.
@@ -90,7 +90,7 @@ To convert descriptive diagnostics into prescriptive institutional policy, SSIF 
 4. **EXP-004 (Career Trajectory Forecasting):**
    - Evaluated retrospective early warning windows via 5-fold GroupKFold.
    - Semester 1–2 signals alone predict long-run 4-year success with **AUC = 0.7469** (XGBoost).
-   - An expanding window analysis proves predictive discrimination increases monotonically: S1 (AUC=0.6840) → S1–S2 (AUC=0.7329) → S1–S3 (AUC=0.7868) → S1–S4 (AUC=0.8387).
+   - An expanding window analysis shows predictive discrimination increases monotonically: S1 (AUC=0.6840) → S1–S2 (AUC=0.7329) → S1–S3 (AUC=0.7868) → S1–S4 (AUC=0.8387).
    - Computes individual Career Readiness Scores (CRS, 0–100) for early advising triage.
 5. **EXP-005 (Intervention ROI Optimizer):**
    - Formulated a constrained Linear Program solved via the HiGHS simplex/interior-point method across institutional budgets ($10K–$500K).

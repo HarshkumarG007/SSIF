@@ -27,11 +27,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+    RandomForestRegressor,
+)
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
-    average_precision_score,
     brier_score_loss,
     f1_score,
     mean_absolute_error,
@@ -39,7 +42,7 @@ from sklearn.metrics import (
     roc_auc_score,
     root_mean_squared_error,
 )
-from sklearn.model_selection import StratifiedKFold, KFold
+from sklearn.model_selection import KFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -47,11 +50,11 @@ from src.data_loader import load_placement
 from src.logger import get_module_logger
 from src.models.base import compute_ece, compute_mce
 from src.models.tracking import log_experiment_run
-from src.reproducibility import resolve_seed
 from src.placement.features import (
     prepare_placement_classification_data,
     prepare_salary_regression_data,
 )
+from src.reproducibility import resolve_seed
 
 logger = get_module_logger("placement.models")
 

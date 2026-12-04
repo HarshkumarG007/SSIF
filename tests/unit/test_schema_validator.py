@@ -25,7 +25,6 @@ from src.validation.schema_validator import (
     validate_retention,
 )
 
-
 # ─── Retention Tests ──────────────────────────────────────────────────────────
 
 class TestRetentionSchema:

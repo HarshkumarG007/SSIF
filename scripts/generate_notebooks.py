@@ -443,8 +443,8 @@ def build_notebook_07() -> nbf.NotebookNode:
 This notebook executes the formal 5-Fold GroupKFold feature ablation experiment (Phase 7):
 - **Experiment A0:** Pure Academic & Institutional Baseline (15 features, excluding demographics).
 - **Experiment A1:** Academic Baseline + Overlapping DLSM Demographics (Age, Gender, 17 features).
-- **Hypothesis Testing:** Paired cross-validated comparison proving $\Delta\text{AUROC} \approx 0.00$.
-- **Scientific Takeaway:** Conclusively proves that partial demographic overlap provides zero incremental predictive power without true behavioral telemetry.
+- **Hypothesis Testing:** Paired cross-validated comparison testing whether $\Delta\text{AUROC} \approx 0.00$.
+- **Scientific Takeaway:** Finds no statistically detectable incremental predictive signal from partial demographic overlap without synchronous behavioral telemetry.
         """),
         make_cell_code("""
 import sys

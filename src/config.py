@@ -8,14 +8,12 @@ Enforces data types and paths at startup.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import yaml
-from pydantic import BaseModel, field_validator, model_validator
-from pydantic_settings import BaseSettings
+from pydantic import BaseModel, field_validator
 
-from src.reproducibility import get_global_seed, set_global_seed
-
+from src.reproducibility import set_global_seed
 
 # ---------------------------------------------------------------------------
 # Sub-models
@@ -77,7 +75,7 @@ class DLSMCompatibilityConfig(BaseModel):
 class SSIFConfig(BaseModel):
     """
     Master configuration object for the Student Success Intelligence Framework.
-    
+
     Load via: cfg = load_config()
     Access via: cfg.data.retention_path, cfg.validation.random_state, etc.
     """
@@ -92,7 +90,7 @@ class SSIFConfig(BaseModel):
 # Loader
 # ---------------------------------------------------------------------------
 
-def load_config(config_dir: Optional[Path] = None) -> SSIFConfig:
+def load_config(config_dir: Path | None = None) -> SSIFConfig:
     """
     Load and validate the SSIF configuration from YAML files.
 
@@ -139,10 +137,10 @@ def load_config(config_dir: Optional[Path] = None) -> SSIFConfig:
 # Singleton for dashboard / scripts
 # ---------------------------------------------------------------------------
 
-_config_cache: Optional[SSIFConfig] = None
+_config_cache: SSIFConfig | None = None
 
 
-def get_config(config_dir: Optional[Path] = None) -> SSIFConfig:
+def get_config(config_dir: Path | None = None) -> SSIFConfig:
     """Return cached config or load fresh one."""
     global _config_cache
     if _config_cache is None:

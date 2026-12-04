@@ -9,11 +9,10 @@ Executes Double Machine Learning evaluations for:
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
-import json
-import numpy as np
 import pandas as pd
 
 from src.causal.double_ml import (
@@ -21,7 +20,6 @@ from src.causal.double_ml import (
     CausalEstimate,
     DoubleMLAIPW,
     DoubleMLPLR,
-    HeterogeneousCausalEstimate,
 )
 from src.data_loader import load_retention
 from src.logger import get_module_logger
@@ -173,10 +171,10 @@ def run_scholarship_causal_benchmark(
     (out_dir / "double_ml_policy_report.json").write_text(json.dumps(report_json, indent=2), encoding="utf-8")
 
     md_report = f"""# Double Machine Learning Causal Policy Report
-**Student Success Intelligence Framework (SSIF)**  
-**Methodology:** Neyman-Orthogonal Double ML (Chernozhukov et al., 2018) + AIPW Doubly-Robust Estimator  
-**Cross-Fitting:** 5-Fold GroupKFold (grouped by Student_ID to prevent temporal contamination)  
-**Sample Analyzed:** N={len(X):,} student-semesters  
+- **Framework:** Student Success Intelligence Framework (SSIF)
+- **Methodology:** Neyman-Orthogonal Double ML (Chernozhukov et al., 2018) + AIPW Doubly-Robust Estimator
+- **Cross-Fitting:** 5-Fold GroupKFold (grouped by Student_ID to prevent temporal contamination)
+- **Sample Analyzed:** N={len(X):,} student-semesters
 
 ---
 

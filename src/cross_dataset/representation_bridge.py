@@ -15,12 +15,9 @@ RULE-019: Null results (NO-GO for row merge) are valid scientific results.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-import pandas as pd
 from scipy import stats
 
 from src.data_loader import load_dlsm_b, load_placement, load_retention

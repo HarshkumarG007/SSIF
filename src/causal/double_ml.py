@@ -17,16 +17,18 @@ Governed by:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 from sklearn.base import BaseEstimator, clone
-from sklearn.ensemble import HistGradientBoostingRegressor, HistGradientBoostingClassifier, RandomForestRegressor
-from sklearn.linear_model import Ridge, LogisticRegression
-from sklearn.model_selection import KFold, GroupKFold
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier,
+    HistGradientBoostingRegressor,
+)
+from sklearn.model_selection import GroupKFold, KFold
 
 from src.logger import get_module_logger
 from src.reproducibility import resolve_seed
@@ -246,8 +248,8 @@ class DoubleMLAIPW:
 
         for train_idx, val_idx in splits:
             X_tr, X_val = X_arr[train_idx], X_arr[val_idx]
-            d_tr, d_val = d_arr[train_idx], d_arr[val_idx]
-            y_tr, y_val = y_arr[train_idx], y_arr[val_idx]
+            d_tr = d_arr[train_idx]
+            y_tr = y_arr[train_idx]
 
             # Fit propensity model e(X) = P(D=1|X)
             mp = clone(self.model_propensity)
@@ -267,7 +269,7 @@ class DoubleMLAIPW:
             mu1_hat[val_idx] = m1.predict(X_val)
 
         # Positivity trimming to prevent unbounded weights
-        e_hat = np.clip(e_hat, self.trim_eps, 1.0 - self.trim_eps)
+        e_hat[:] = np.clip(e_hat, self.trim_eps, 1.0 - self.trim_eps)
 
         # Doubly robust pseudo-outcomes (AIPW scores)
         # Gamma_i = mu1(X_i) - mu0(X_i) + D_i*(Y_i - mu1(X_i))/e(X_i) - (1-D_i)*(Y_i - mu0(X_i))/(1-e(X_i))

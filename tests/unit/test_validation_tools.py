@@ -4,9 +4,8 @@ Tests for data profiler and missingness analyzer modules.
 """
 import numpy as np
 import pandas as pd
-import pytest
 
-from src.validation.data_profiler import profile_dataset, profile_placement, profile_retention
+from src.validation.data_profiler import profile_dataset, profile_retention
 from src.validation.missingness_analyzer import analyze_missingness
 
 

@@ -20,7 +20,7 @@ This investigation performs rigorous end-to-end data science—spanning automate
 
 | Discovery Dimension | Empirical Metric / Statistic | Statistical Significance | Core Practical Takeaway |
 |---|---|---|---|
-| **Non-Linear GPA Tipping Point** | <1.5 GPA: **44.8%** vs 2.0–2.5: **8.2%** vs 3.5–4.0: **1.1%** | Non-linear hazard curve | Dropping below 2.0 GPA causes departure hazard to double; dropping below 1.5 doubles it again. |
+| **Non-Linear GPA Tipping Point** | <1.5 GPA: **44.8%** vs 2.0–2.5: **8.2%** vs 3.5–4.0: **1.1%** | Non-linear hazard curve | Crossing below 2.0 GPA coincides with more than double the observed departure rate; below 1.5 it more than doubles again. |
 | **Course Overloading Hazard** | 12–15 credits: **7.0%–7.5%** vs 18+ credits: **13.6%–15.1%** | +80.4% relative hazard surge | Rushing graduation with 18+ credits cascades into course failures and program departure. |
 | **Attendance Critical Cliff** | Attendance <75%: Risk jumps from **4.8% to 13.8%** | Exponential inflection | 75% attendance is the sharp threshold where student failure accelerates. |
 | **Scholarship Equity Multiplier** | Q1 Income: **17.7% (No Schol) vs 8.0% (With Schol)** | **-9.73% absolute drop** | Scholarships yield **4x higher marginal protection** for low-income students than affluent students. |
@@ -66,7 +66,7 @@ GPA Bracket     Records     Dropout Rate (%)
 3.0 – 3.5        18,443           2.34%  █
 3.5 – 4.0         6,114           1.11%  
 ```
-* **Critical Finding:** The safe baseline departure rate is <4.7% for students above 2.50 GPA. Falling below **2.00 GPA** causes risk to surge to **20.48% (2.5x increase)**. Falling below **1.50 GPA** surges risk to **44.83% (another 2.2x increase)**. Institutional early-warning flags must trigger immediately when a student crosses 2.30 GPA rather than waiting for formal academic probation (<2.0).
+* **Critical Finding:** The safe baseline departure rate is <4.7% for students above 2.50 GPA. Crossing below **2.00 GPA** is associated with observed risk jumping to **20.48% (2.5x higher)**, and falling below **1.50 GPA** corresponds to **44.83% (another 2.2x higher)**. Institutional early-warning flags should trigger as students approach 2.30 GPA rather than waiting for formal academic probation (<2.0).
 
 #### 1.3.2 Course Overloading Danger (The 18+ Credit Cascade)
 Academic institutions frequently advise students to enroll in higher credit loads to graduate earlier. Our empirical analysis reveals that credit overloading is a major driver of program departure:
@@ -79,7 +79,7 @@ Course Load (Credits)    Records     Dropout Rate (%)    Mean GPA    Course Fail
 18 Credits                16,124          13.63%           2.54              0.86  <-- +80.4% Relative Jump!
 21 Credits                 1,390          15.11%           2.51              1.08  <-- Catastrophic Overload
 ```
-* **Critical Finding:** While 12 to 15 credits maintain stable departure rates (~7.0%–7.5%), enrolling in **18 credits causes dropout rates to surge by +80.4% to 13.63%**, with average GPA dropping from 2.73 to 2.54 and failed courses surging by 37%. 
+* **Critical Finding:** While 12 to 15 credits maintain stable departure rates (~7.0%–7.5%), enrolling in **18 credits coincides with an observed +80.4% higher dropout rate (13.63%)**, alongside lower average GPA (2.54 vs 2.73) and 37% higher course failure rates.
 * **Policy Recommendation:** Restrict 18+ credit loads exclusively to students with cumulative GPA $\ge 3.40$.
 
 #### 1.3.3 The Scholarship Equity Multiplier

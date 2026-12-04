@@ -7,9 +7,6 @@ provenance, signal, structure, and fairness checks act as continuous automated g
 """
 from __future__ import annotations
 
-import pandas as pd
-import pytest
-
 from dataset_feasibility_audit import run_feasibility_audit
 from src.data_loader import load_placement, load_retention
 

@@ -11,10 +11,11 @@ RULE-027: Never hide negative results — leakage flags are always reported.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Sequence
 
 import pandas as pd
+
 from src.logger import get_module_logger
 
 logger = get_module_logger("validation.leakage")

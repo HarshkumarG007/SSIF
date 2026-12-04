@@ -15,18 +15,14 @@ RULE-016: Always report statistical effect sizes and p-values.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy import stats
-import statsmodels.api as sm
 import statsmodels.formula.api as smf
+from scipy import stats
 
 from src.data_loader import load_placement, load_retention
 from src.logger import get_module_logger
-from src.retention.features import compute_longitudinal_trajectories
 
 logger = get_module_logger("cross_dataset.synthesis")
 

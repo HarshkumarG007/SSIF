@@ -22,7 +22,7 @@
 - **Paired Difference t-statistic:** `t = -2.3188`, `p = 0.0812`
 
 ## 4. Scientific Interpretation (RULE-004, RULE-005, RULE-019)
-Adding DLSM-compatible demographic features (Age, Gender) produces dAUROC = -0.00005 (95% CI [-0.00012, +0.00001]) and dPR-AUC = -0.00006 across 5 GroupKFold folds (p = 0.0812). Demographic features provide zero incremental predictive power over core academic indicators (GPA, attendance, failed courses, financial stress). This empirically proves that direct row-level DLSM integration without actual behavioral telemetry (sleep debt, social media screentime, AI study habits) provides zero analytical value.
+Adding DLSM-compatible demographic features (Age, Gender) produces dAUROC = -0.00005 (95% CI [-0.00012, +0.00001]) and dPR-AUC = -0.00006 across 5 GroupKFold folds (p = 0.0812). No statistically detectable incremental predictive signal was observed from overlapping demographics over core academic indicators (GPA, attendance, failed courses, financial stress). These findings do not support direct row-level DLSM integration without synchronous behavioral telemetry (sleep debt, social media screentime, AI study habits).
 
 ## 5. What Data WOULD Be Required for a Valid GO Integration?
 To achieve a scientifically legitimate GO integration with DLSM, the following conditions must be satisfied:

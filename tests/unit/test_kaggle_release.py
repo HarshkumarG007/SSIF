@@ -4,13 +4,12 @@ Student Success Intelligence Framework (SSIF)
 """
 import json
 from pathlib import Path
-import pytest
 
 from scripts.publish_to_kaggle import (
-    prepare_kaggle_dataset_bundle,
-    prepare_kaggle_kernel_bundle,
     DATASET_SLUG,
     KERNEL_SLUG,
+    prepare_kaggle_dataset_bundle,
+    prepare_kaggle_kernel_bundle,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

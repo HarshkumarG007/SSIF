@@ -6,8 +6,8 @@ no row-level merges, valid confidence intervals, and bounded probabilities).
 """
 import json
 from pathlib import Path
+
 import pandas as pd
-import pytest
 
 REPORTS_DIR = Path(__file__).resolve().parent.parent.parent / "reports" / "experiments"
 
@@ -16,10 +16,10 @@ def test_master_results_all_passed():
     """Verify master_results.json exists and all 5 experiments succeeded."""
     master_path = REPORTS_DIR / "master_results.json"
     assert master_path.exists(), "master_results.json must exist"
-    
-    with open(master_path, "r", encoding="utf-8") as f:
+
+    with open(master_path, encoding="utf-8") as f:
         results = json.load(f)
-        
+
     assert len(results) == 5, f"Expected 5 experiment entries, got {len(results)}"
     for r in results:
         assert r["status"] == "SUCCESS", f"Experiment {r['id']} failed with error: {r.get('error')}"
@@ -30,15 +30,15 @@ def test_exp001_labor_policy_artifacts():
     """Validate EXP-001 labor policy simulation outputs."""
     exp1_dir = REPORTS_DIR / "EXP-001"
     assert exp1_dir.exists()
-    
+
     ols_csv = exp1_dir / "labor_policy_ols_results.csv"
     assert ols_csv.exists()
     df_ols = pd.read_csv(ols_csv)
     assert "coefficient" in df_ols.columns or "coef" in df_ols.columns or len(df_ols) > 0
-    
+
     mc_json = exp1_dir / "monte_carlo_ci.json"
     assert mc_json.exists()
-    with open(mc_json, "r", encoding="utf-8") as f:
+    with open(mc_json, encoding="utf-8") as f:
         mc = json.load(f)
     assert mc["n_valid_iterations"] >= 100
     assert "dropout_reduction_pp_mean" in mc
@@ -49,10 +49,10 @@ def test_exp002_pipeline_resilience_artifacts():
     """Validate EXP-002 pipeline resilience outputs."""
     exp2_dir = REPORTS_DIR / "EXP-002"
     assert exp2_dir.exists()
-    
+
     pnr_json = exp2_dir / "point_of_no_return.json"
     assert pnr_json.exists()
-    with open(pnr_json, "r", encoding="utf-8") as f:
+    with open(pnr_json, encoding="utf-8") as f:
         pnr = json.load(f)
     assert "point_of_no_return" in pnr
     assert "highest_impact_stage" in pnr
@@ -67,7 +67,7 @@ def test_exp003_fairness_audit_artifacts():
     """Validate EXP-003 fairness audit outputs."""
     exp3_dir = REPORTS_DIR / "EXP-003"
     assert exp3_dir.exists()
-    
+
     achievability_csv = exp3_dir / "threshold_achievability_by_demographics.csv"
     assert achievability_csv.exists()
     df_ach = pd.read_csv(achievability_csv)
@@ -76,7 +76,7 @@ def test_exp003_fairness_audit_artifacts():
 
     rescue_json = exp3_dir / "workex_rescue_differential.json"
     assert rescue_json.exists()
-    with open(rescue_json, "r", encoding="utf-8") as f:
+    with open(rescue_json, encoding="utf-8") as f:
         rescue = json.load(f)
     assert "fisher_exact_pval" in rescue
     assert "by_gender" in rescue
@@ -86,7 +86,7 @@ def test_exp004_career_trajectory_artifacts():
     """Validate EXP-004 career trajectory early warning outputs."""
     exp4_dir = REPORTS_DIR / "EXP-004"
     assert exp4_dir.exists()
-    
+
     perf_csv = exp4_dir / "early_window_model_performance.csv"
     assert perf_csv.exists()
     df_perf = pd.read_csv(perf_csv)
@@ -106,7 +106,7 @@ def test_exp005_intervention_roi_artifacts():
     """Validate EXP-005 intervention optimizer outputs."""
     exp5_dir = REPORTS_DIR / "EXP-005"
     assert exp5_dir.exists()
-    
+
     alloc_csv = exp5_dir / "optimal_allocation_by_budget.csv"
     assert alloc_csv.exists()
     df_alloc = pd.read_csv(alloc_csv)

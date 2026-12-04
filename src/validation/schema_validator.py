@@ -10,7 +10,10 @@ RULE-026: Schema validation must run before any model training.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
+
 from src.logger import get_module_logger
 
 logger = get_module_logger("validation.schema")
@@ -108,7 +111,7 @@ class SchemaValidationError(Exception):
 
 def _validate_schema(
     df: pd.DataFrame,
-    required_cols: dict[str, str],
+    required_cols: dict[str, Any],
     dataset_name: str,
     expected_rows: int | None = None,
 ) -> None:

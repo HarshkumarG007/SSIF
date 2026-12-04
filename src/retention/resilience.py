@@ -15,10 +15,8 @@ Analyzes academic resilience among longitudinal student trajectories:
 """
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -49,11 +47,11 @@ class ResilienceAnalysisResult:
 def identify_resilience_cohorts(df_traj: pd.DataFrame) -> pd.DataFrame:
     """
     Classify multi-semester students into resilience cohorts based on longitudinal dynamics.
-    
+
     Requires at least 3 observed semesters to evaluate pre-shock, shock, and post-shock rebound.
     """
     logger.info("[Resilience] Classifying students into resilience cohorts...")
-    
+
     stu_agg = df_traj.groupby("Student_ID").agg(
         ever_recovery=("recovery_index", "max"),
         max_decline_index=("decline_index", "max"),
@@ -81,7 +79,7 @@ def identify_resilience_cohorts(df_traj: pd.DataFrame) -> pd.DataFrame:
     # If had shock & ever_recovery == 1 -> "Resilient Recovery"
     # If had shock & ever_recovery == 0 -> "Continuing Decline"
     # If min_gpa_velocity > -0.3 -> "Stable Baseline"
-    
+
     conditions = [
         (stu_agg["n_semesters"] >= 3) & (stu_agg["ever_recovery"] == 1),
         (stu_agg["n_semesters"] >= 3) & (stu_agg["ever_recovery"] == 0) & (stu_agg["min_gpa_velocity"] <= -0.2),
@@ -92,7 +90,7 @@ def identify_resilience_cohorts(df_traj: pd.DataFrame) -> pd.DataFrame:
         "Continuing Decline",
         "Stable Baseline",
     ]
-    
+
     stu_agg["resilience_cohort"] = np.select(conditions, choices, default="Insufficient Data (<3 Sems)")
     return stu_agg
 
@@ -150,7 +148,7 @@ def run_resilience_analysis() -> ResilienceAnalysisResult:
     y = multi_sem["ever_recovery"]
 
     logit_model = sm.Logit(y, X).fit(disp=False)
-    
+
     odds_df = pd.DataFrame({
         "Feature": logit_model.params.index,
         "Coefficient": logit_model.params.values,

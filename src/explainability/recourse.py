@@ -16,8 +16,8 @@ Governed by:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from collections.abc import Callable
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -33,9 +33,6 @@ class StudentProfile:
     first_gen: bool
     scholarship: bool
     semester: int = 3
-
-
-from collections.abc import Callable
 
 
 @dataclass
@@ -100,7 +97,9 @@ def find_counterfactual_recourse(
       4. Work Hour Reduction: down to 10-15 hrs/wk (Cost: 0.10/hr)
       5. Intensive Advising (Slope recovery): +0.10 to +0.25 (Cost: 2.5/+0.10)
     """
-    predict_fn = (lambda p: compute_calibrated_dropout_prob(p, predictor=predictor))
+    def predict_fn(p: StudentProfile) -> float:
+        return compute_calibrated_dropout_prob(p, predictor=predictor)
+
     orig_risk = predict_fn(profile)
     if orig_risk <= target_risk:
         return RecourseRecommendation(

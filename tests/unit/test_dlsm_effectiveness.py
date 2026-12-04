@@ -2,7 +2,6 @@
 test_dlsm_effectiveness.py — Unit tests for DLSM effectiveness ablation experiment.
 Student Success Intelligence Framework (SSIF)
 """
-import pytest
 from src.dlsm.effectiveness_test import (
     DLSMFeatureAblationResult,
     run_dlsm_effectiveness_ablation,

@@ -20,55 +20,34 @@ for _p in [str(_project_root), str(_current_dir)]:
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-try:
-    from app.components import (
-        COLOR_BG_DARK,
-        COLOR_BORDER,
-        COLOR_DANGER,
-        COLOR_NEUTRAL,
-        COLOR_PRIMARY,
-        COLOR_SUCCESS,
-        COLOR_SURFACE,
-        COLOR_WARNING,
-        apply_custom_css,
-        apply_plotly_theme,
-        build_loco_attribution_figure,
-        build_reliability_diagram_figure,
-        build_risk_scatter_3d_figure,
-        build_risk_surface_figure,
-        build_trajectory_ribbons_figure,
-        render_limitation_banner,
-        render_research_context,
-    )
-except ModuleNotFoundError:
-    from components import (
-        COLOR_BG_DARK,
-        COLOR_BORDER,
-        COLOR_DANGER,
-        COLOR_NEUTRAL,
-        COLOR_PRIMARY,
-        COLOR_SUCCESS,
-        COLOR_SURFACE,
-        COLOR_WARNING,
-        apply_custom_css,
-        apply_plotly_theme,
-        build_loco_attribution_figure,
-        build_reliability_diagram_figure,
-        build_risk_scatter_3d_figure,
-        build_risk_surface_figure,
-        build_trajectory_ribbons_figure,
-        render_limitation_banner,
-        render_research_context,
-    )
-
+from app.components import (
+    COLOR_DANGER,
+    COLOR_NEUTRAL,
+    COLOR_PRIMARY,
+    COLOR_SUCCESS,
+    COLOR_SURFACE,
+    COLOR_WARNING,
+    apply_custom_css,
+    apply_plotly_theme,
+    build_loco_attribution_figure,
+    build_reliability_diagram_figure,
+    build_risk_scatter_3d_figure,
+    build_risk_surface_figure,
+    build_trajectory_ribbons_figure,
+    render_limitation_banner,
+    render_research_context,
+)
+from src.cross_dataset.synthesis_analytics import (
+    compute_cross_dataset_synthesis_metrics,
+    compute_placement_deep_insights,
+    compute_retention_deep_insights,
+)
 from src.data_loader import load_dlsm_b, load_placement, load_retention
-from src.retention.features import compute_longitudinal_trajectories
 from src.explainability.recourse import StudentProfile, find_counterfactual_recourse
 from src.models.base import evaluate_grouped_model
 from src.models.registry import (
@@ -78,11 +57,7 @@ from src.models.registry import (
     score_retention_profile,
 )
 from src.reproducibility import resolve_seed
-from src.cross_dataset.synthesis_analytics import (
-    compute_retention_deep_insights,
-    compute_placement_deep_insights,
-    compute_cross_dataset_synthesis_metrics,
-)
+from src.retention.features import compute_longitudinal_trajectories
 
 
 def show_chart(fig: go.Figure, **kwargs: Any) -> Any:
@@ -295,7 +270,7 @@ if selected_page == "🏛️ Executive Overview & Framework KPIs":
         <div class="glass-panel">
             <h4 style="margin: 0 0 6px 0; color: #F8FAFC; font-family: 'Playfair Display', serif;">Computational Research Observatory • Design System v2.0</h4>
             <p style="margin: 0; color: #94A3B8; font-size: 0.90rem; line-height: 1.5;">
-                Engineered with dimensional interface hierarchy (elevation shadows & glassmorphism) and genuine WebGL 3D 
+                Engineered with dimensional interface hierarchy (elevation shadows & glassmorphism) and genuine WebGL 3D
                 interaction surfaces where multi-variable dynamics demand continuous volumetric exploration.
             </p>
         </div>
@@ -358,7 +333,7 @@ if selected_page == "🏛️ Executive Overview & Framework KPIs":
                     <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: #38BDF8; font-weight: 700;">Open Data Mining Provenance & Thanksgiving</span>
                     <h3 style="margin: 4px 0 6px 0; color: #F8FAFC; font-family: 'Playfair Display', serif;">Honoring Our Primary Dataset Curators</h3>
                     <p style="margin: 0; color: #94A3B8; font-size: 0.88rem; max-width: 850px; line-height: 1.5;">
-                        SSIF and DLSM are made possible thanks to researchers who open-source foundational educational and behavioral datasets on Kaggle. 
+                        SSIF and DLSM are made possible thanks to researchers who open-source foundational educational and behavioral datasets on Kaggle.
                         We kindly ask all researchers and students to <b>visit their Kaggle pages, star/upvote their work, and download the raw CSVs directly from the original creators</b>:
                     </p>
                 </div>
@@ -680,7 +655,7 @@ elif selected_page == "📈 Academic Retention & Trajectory Intelligence":
         with col_opt1:
             st.markdown("##### Predicted Risk Surface: GPA × Attendance → P(Dropout)")
             st.caption("Shows nonlinear risk escalation when both grade velocity and lecture attendance decay simultaneously.")
-        
+
         fig_surf = build_risk_surface_figure(flatten_2d=surf_flat)
         show_chart(fig_surf)
         st.caption("Floor contour projection (`project_z=True`) allows immediate 2D flattened evaluation without losing interaction dynamics.")
@@ -748,7 +723,7 @@ elif selected_page == "⏱️ Survival Analysis & Hazard Observatory":
     show_chart(fig_km)
 
     st.subheader("Cox Proportional Hazards Forest Plot")
-    
+
     # Forest Plot Data
     forest_df = pd.DataFrame([
         {"Covariate": "First_Generation", "HR": 1.98, "Lower": 1.89, "Upper": 2.08, "Significance": "p < 0.001"},
@@ -1155,7 +1130,7 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
             show_chart(fig_gpa)
             st.markdown(
                 """
-                > **💡 Layman's Discovery:** Falling below a **2.0 GPA** doubles dropout risk from **8.2% to 20.5%**, 
+                > **💡 Layman's Discovery:** Falling below a **2.0 GPA** doubles dropout risk from **8.2% to 20.5%**,
                 > and dropping below **1.5 GPA** doubles it again to **44.8%**! Academic decline does not hurt gradually—it hits a catastrophic tipping point.
                 """
             )
@@ -1177,7 +1152,7 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
             show_chart(fig_load)
             st.markdown(
                 """
-                > **💡 Layman's Discovery:** While 12–15 credits maintain safe ~7% departure rates, taking **18+ credits surges dropout to 13.6%–15.1%**! 
+                > **💡 Layman's Discovery:** While 12–15 credits maintain safe ~7% departure rates, taking **18+ credits surges dropout to 13.6%–15.1%**!
                 > Trying to rush graduation overloads vulnerable students and triggers course failure cascades.
                 """
             )
@@ -1219,7 +1194,7 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
             show_chart(fig_deg)
             st.markdown(
                 """
-                > **💡 Layman's Discovery:** Crossing from 60–65% to 65–70% causes placement probability to leap by **+31.8%**! 
+                > **💡 Layman's Discovery:** Crossing from 60–65% to 65–70% causes placement probability to leap by **+31.8%**!
                 > Above 65%, placement rates plateau at ~90%. 65% is the universal institutional screening threshold for corporate campus recruitment.
                 """
             )
@@ -1254,7 +1229,7 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
             show_chart(fig_rescue)
             st.markdown(
                 """
-                > **💡 Layman's Discovery:** A student with below-average degree scores (<65%) and no work experience has only a **31.1% chance** of placement. 
+                > **💡 Layman's Discovery:** A student with below-average degree scores (<65%) and no work experience has only a **31.1% chance** of placement.
                 > But with prior work experience, their placement rate jumps to **72.7%**! Work experience completely neutralizes a weak undergraduate GPA.
                 """
             )
@@ -1270,7 +1245,7 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
                 - **12th Grade Score:** $t = 8.23$ ($p = 1.85 \\times 10^{-14}$)
                 - **Undergrad Score:** $t = 7.98$ ($p = 8.81 \\times 10^{-14}$)
                 - **MBA Score:** $t = 1.13$ (**$p = 0.261$ — NOT Significant!**)
-                
+
                 *Corporate recruiters filter candidates based on early schooling and undergraduate pedigree, largely ignoring in-MBA GPA differentiation.*
                 """
             )
@@ -1282,7 +1257,7 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
                 - **Marketing & HR:** **{place_insights.mkt_hr_placement_rate:.1f}%** placed (Median INR 255k)
                 - **Science & Tech Undergrads:** Mean Salary **INR {place_insights.sci_tech_salary_mean:,.0f}**
                 - **Commerce Undergrads:** Mean Salary **INR {place_insights.comm_mgmt_salary_mean:,.0f}**
-                
+
                 *Tech backgrounds command an **INR 36,000/year starting wage premium** over commerce peers.*
                 """
             )
@@ -1327,8 +1302,8 @@ elif selected_page == "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline":
                     </div>
                 </div>
                 <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.90rem; color: #F59E0B;">
-                    🏛️ <b>Core Institutional Policy Recommendation:</b> Universities must systematically transition vulnerable students from 
-                    uncredited, off-campus survival labor (which drives dropouts) into credit-bearing on-campus work-study, micro-internships, 
+                    🏛️ <b>Core Institutional Policy Recommendation:</b> Universities must systematically transition vulnerable students from
+                    uncredited, off-campus survival labor (which drives dropouts) into credit-bearing on-campus work-study, micro-internships,
                     and corporate co-ops that simultaneously protect academic persistence AND build the verified work experience demanded by recruiters.
                 </div>
             </div>
@@ -1377,7 +1352,7 @@ elif selected_page == "\u2697\ufe0f Research Experiments Lab":
 
     EXPERIMENTS_OUT = ROOT / "reports" / "experiments"
 
-    EXP_META = {
+    EXP_META: dict[str, dict[str, Any]] = {
         "EXP-001": {
             "icon": "💼",
             "title": "Labor-Policy Intervention Simulation",
@@ -1605,12 +1580,12 @@ elif selected_page == "\u2697\ufe0f Research Experiments Lab":
         <div style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 14px 18px; margin-top: 15px;">
             <b style="color: #38BDF8; font-size: 0.88rem;">🙏 Empirical Data Provenance & Acknowledgements:</b><br>
             <span style="font-size: 0.82rem; color: #94A3B8;">
-                All policy simulation models and resilience stress tests are grounded in open datasets published by 
-                <b>Razan Ihab Abdellatif</b> (<a href="https://www.kaggle.com/datasets/razanihababdellatif/student-retention-and-academic-performance-data" target="_blank" style="color: #38BDF8;">Retention Panel</a>), 
-                <b>Amey Thakur</b> (<a href="https://www.kaggle.com/datasets/ameythakur20/placement-data" target="_blank" style="color: #10B981;">Placement Cohort</a>), 
-                <b>Samar Talwar</b> (<a href="https://www.kaggle.com/datasets/samartalwar/sleep-debt-and-screen-time-late-night-phone-habits" target="_blank" style="color: #8B5CF6;">Sleep & Screentime</a>), and 
-                <b>Sri Syra</b> (<a href="https://www.kaggle.com/datasets/srisyra02/ai-and-social-media-impact-student-health-and-grades" target="_blank" style="color: #F59E0B;">AI & Social Media</a>). 
-                Please visit Kaggle to upvote and download raw datasets directly from their profiles. 
+                All policy simulation models and resilience stress tests are grounded in open datasets published by
+                <b>Razan Ihab Abdellatif</b> (<a href="https://www.kaggle.com/datasets/razanihababdellatif/student-retention-and-academic-performance-data" target="_blank" style="color: #38BDF8;">Retention Panel</a>),
+                <b>Amey Thakur</b> (<a href="https://www.kaggle.com/datasets/ameythakur20/placement-data" target="_blank" style="color: #10B981;">Placement Cohort</a>),
+                <b>Samar Talwar</b> (<a href="https://www.kaggle.com/datasets/samartalwar/sleep-debt-and-screen-time-late-night-phone-habits" target="_blank" style="color: #8B5CF6;">Sleep & Screentime</a>), and
+                <b>Sri Syra</b> (<a href="https://www.kaggle.com/datasets/srisyra02/ai-and-social-media-impact-student-health-and-grades" target="_blank" style="color: #F59E0B;">AI & Social Media</a>).
+                Please visit Kaggle to upvote and download raw datasets directly from their profiles.
                 Explore the sister framework at <a href="https://github.com/HarshkumarG007/DLSM" target="_blank" style="color: #38BDF8;">HarshkumarG007/DLSM</a>.
             </span>
         </div>

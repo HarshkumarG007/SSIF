@@ -12,7 +12,7 @@
 
 The **Digital Lifestyle Spillover Modeling (DLSM)** project investigates the impact of late-night screentime, sleep debt, and AI study habits on cognitive fatigue and student mental health. 
 
-The **Student Success Intelligence Framework (SSIF)** investigates longitudinal academic persistence, departure hazard (Cox Proportional Hazards $C=0.7498$), and career placement across 79,239 student semesters.
+The **Student Success Intelligence Framework (SSIF)** investigates longitudinal academic persistence, departure hazard (Cox Proportional Hazards $C=0.7497$), and career placement across 79,239 student semesters.
 
 Together, these two open-source frameworks form a **unified computational education intelligence ecosystem**:
 1. **DLSM** captures the **upstream behavioral inputs** (screen habits, sleep debt, cognitive fatigue).

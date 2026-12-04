@@ -5,7 +5,6 @@ Student Success Intelligence Framework (SSIF)
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
 
 from src.causal.double_ml import (
     CATEEstimator,

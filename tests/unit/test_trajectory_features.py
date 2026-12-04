@@ -10,7 +10,6 @@ from scipy import stats
 from src.retention.features import (
     RetentionFeaturePipeline,
     compute_longitudinal_trajectories,
-    prepare_retention_dataset,
 )
 
 

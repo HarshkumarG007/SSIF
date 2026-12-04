@@ -16,7 +16,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-import numpy as np
 import pandas as pd
 from scipy import stats
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -144,7 +143,7 @@ def analyze_missingness(
 
     # Co-occurrence matrix
     if len(missing_cols) > 1:
-        co_occ = {}
+        co_occ: dict[str, dict[str, int]] = {}
         for c1 in missing_cols:
             co_occ[c1] = {}
             for c2 in missing_cols:
@@ -203,7 +202,7 @@ def add_missingness_indicators(
     """
     Appends binary missingness indicators (col_is_missing) for specified columns
     or all columns that exhibit missing values.
-    
+
     Returns:
         (df_with_indicators, list_of_new_indicator_columns)
     """
@@ -230,7 +229,7 @@ class MissingnessIndicatorTransformer(BaseEstimator, TransformerMixin):
         self.target_columns = target_columns
         self.indicator_cols_: list[str] = []
 
-    def fit(self, X: pd.DataFrame, y: Any = None) -> "MissingnessIndicatorTransformer":
+    def fit(self, X: pd.DataFrame, y: Any = None) -> MissingnessIndicatorTransformer:
         if self.target_columns is not None:
             self.indicator_cols_ = [c for c in self.target_columns if c in X.columns]
         else:

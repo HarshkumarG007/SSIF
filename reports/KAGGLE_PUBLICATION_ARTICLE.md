@@ -37,15 +37,15 @@ Students with a declining GPA trajectory ($\text{slope} < -0.2$) suffer a **16.0
 
 ---
 
-## ⏱️ Breakthrough 2: Time-to-Event Survival Analysis (Cox PH $C = 0.7498$)
+## ⏱️ Breakthrough 2: Time-to-Event Survival Analysis (Cox PH $C = 0.7497$)
 
 Dropout is a time-to-event process with right-censoring (graduating students are not failures; they are censored observations). Using Kaplan-Meier and Cox Proportional Hazards:
 
 | Factor | Hazard Ratio (HR) | 95% Confidence Interval | p-value | Institutional Interpretation |
 |---|:---:|:---:|:---:|---|
-| **First-Generation Status** | **1.98×** | [1.89, 2.08] | $p < 0.001$ | First-gen students face **nearly double the instantaneous departure hazard** at every semester. |
-| **Institutional Scholarship** | **0.52×** | [0.49, 0.55] | $p < 0.001$ | Scholarship funding **cuts departure hazard by 48%** — the strongest protective buffer. |
-| **Academic GPA** | **0.40×** | [0.38, 0.42] | $p < 0.001$ | Each 1.0 GPA increase cuts dropout hazard by **60%**. |
+| **First-Generation Status** | **1.98×** | [1.89, 2.08] | $p < 0.001$ | First-gen status **associates with nearly double the instantaneous departure hazard** at every semester. |
+| **Institutional Scholarship** | **0.52×** | [0.49, 0.55] | $p < 0.001$ | Scholarship receipt **is associated with 48% lower departure hazard** under the Cox model. |
+| **Academic GPA** | **0.40×** | [0.38, 0.42] | $p < 0.001$ | Each 1.0 GPA increment **associates with 60% lower instantaneous dropout hazard**. |
 | **Financial Stress** | **1.23×** | [1.21, 1.24] | $p < 0.001$ | Each point of financial stress multiplies departure hazard by **1.23×**. |
 
 ---

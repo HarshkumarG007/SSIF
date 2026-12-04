@@ -3,8 +3,8 @@ causal — Causal Machine Learning, Double ML, and Heterogeneous Treatment Effec
 Student Success Intelligence Framework (SSIF)
 """
 from src.causal.double_ml import (
-    CausalEstimate,
     CATEEstimator,
+    CausalEstimate,
     DoubleMLAIPW,
     DoubleMLPLR,
     HeterogeneousCausalEstimate,

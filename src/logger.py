@@ -11,7 +11,6 @@ import logging
 import sys
 from pathlib import Path
 
-
 _FMT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 _DATE_FMT = "%Y-%m-%d %H:%M:%S"
 

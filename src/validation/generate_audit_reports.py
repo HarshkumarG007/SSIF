@@ -8,14 +8,13 @@ Produces:
   - reports/dlsm/compatibility_report.md
 """
 from pathlib import Path
-import pandas as pd
 
-from src.data_loader import load_retention, load_placement
-from src.validation.data_profiler import profile_retention, profile_placement
-from src.validation.missingness_analyzer import analyze_missingness
-from src.validation.leakage_detector import check_retention_leakage, check_placement_leakage
-from src.dlsm.compatibility_gate import run_all_gates, generate_compatibility_markdown
+from src.data_loader import load_placement, load_retention
+from src.dlsm.compatibility_gate import generate_compatibility_markdown, run_all_gates
 from src.logger import get_module_logger
+from src.validation.data_profiler import profile_placement, profile_retention
+from src.validation.leakage_detector import check_placement_leakage, check_retention_leakage
+from src.validation.missingness_analyzer import analyze_missingness
 
 logger = get_module_logger("validation.generate_reports")
 

@@ -11,11 +11,8 @@ RULE-025: N=215 sample size awareness.
 """
 from __future__ import annotations
 
-from typing import Sequence
-
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import OneHotEncoder
 
 from src.logger import get_module_logger
 from src.validation.leakage_detector import check_placement_leakage

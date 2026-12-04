@@ -44,9 +44,9 @@ Higher education institutions face systemic challenges: identifying students at 
 
 This study implements an audited, zero-data-leakage computational framework:
 1. **Longitudinal Trajectory Engine:** Vectorized OLS linear regression computes per-student cumulative GPA slope, velocity ($\Delta\text{GPA}/\Delta\text{Semester}$), volatility, and decline indices with strict temporal causality.
-2. **Survival Analysis:** Kaplan-Meier and Cox Proportional Hazards modeling ($C = 0.7498$) show that **first-generation students face nearly double departure hazard ($\text{HR} = 1.98$, $p < 0.001$)**, while institutional scholarships reduce hazard by 48% ($\text{HR} = 0.52$).
-3. **Resilience & Phenotypes:** K-Means clustering ($k=3$, Bootstrap ARI = 0.9703) isolates 3 persistent phenotypes. A recovery cohort ($N=5,563$) achieves a **22.6% dropout rate vs 41.9%** for unrecovered peers, driven by **Academic Advising ($\text{OR} = 1.731$, $p < 0.001$)**.
-4. **DLSM Cross-Study Integration Gate:** An empirical 5-Fold GroupKFold feature ablation shows that demographic overlap alone yields $\Delta\text{AUROC} = -0.00005$ ($p = 0.932$), mathematically proving that row-merging without behavioral telemetry is a **NO-GO**, while validating representation-level construct mapping.
+2. **Survival Analysis:** Kaplan-Meier and Cox Proportional Hazards modeling ($C = 0.7497$) show that **first-generation status associates with nearly double instantaneous departure hazard ($\text{HR} = 1.98$, $p < 0.001$)**, while institutional scholarships associate with 48% lower hazard ($\text{HR} = 0.52$).
+3. **Resilience & Phenotypes:** K-Means clustering ($k=3$, Bootstrap ARI = 0.9703) isolates 3 persistent phenotypes. A recovery cohort ($N=5,563$) achieves a **22.6% dropout rate vs 41.9%** for unrecovered peers, with **Academic Advising associated with higher rebound odds ($\text{OR} = 1.731$, $p < 0.001$)**.
+4. **DLSM Cross-Study Integration Gate:** An empirical 5-Fold GroupKFold feature ablation shows that demographic overlap alone yields $\Delta\text{AUROC} = -0.00005$ ($p = 0.932$), supporting a strict **NO-GO** verdict for row-level merges without synchronous behavioral telemetry while maintaining representation-level construct mapping.
         """),
         make_md("## 1. Environment Setup & Data Loading"),
         make_code("""

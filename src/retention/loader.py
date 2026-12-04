@@ -12,18 +12,15 @@ RULE-009: No future information in features.
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import GroupKFold
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import LabelEncoder
 
 from src.logger import get_module_logger
 from src.validation.leakage_detector import check_retention_leakage
-from src.validation.schema_validator import validate_retention
 
 logger = get_module_logger("retention.loader")
 

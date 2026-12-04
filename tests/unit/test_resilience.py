@@ -7,9 +7,9 @@ import pandas as pd
 import pytest
 
 from src.retention.resilience import (
+    ResilienceAnalysisResult,
     identify_resilience_cohorts,
     run_resilience_analysis,
-    ResilienceAnalysisResult,
 )
 
 
@@ -65,12 +65,12 @@ def test_identify_resilience_cohorts(mock_trajectory_data):
     cohorts_df = identify_resilience_cohorts(mock_trajectory_data)
     assert len(cohorts_df) == 10
     assert "resilience_cohort" in cohorts_df.columns
-    
+
     # Students 0 and 1 should be in Resilient Recovery
     rec_stus = cohorts_df[cohorts_df["resilience_cohort"] == "Resilient Recovery"]["Student_ID"].tolist()
     assert "STU_000" in rec_stus
     assert "STU_001" in rec_stus
-    
+
     # Students 2 and 3 should be in Continuing Decline
     dec_stus = cohorts_df[cohorts_df["resilience_cohort"] == "Continuing Decline"]["Student_ID"].tolist()
     assert "STU_002" in dec_stus
@@ -83,7 +83,7 @@ def test_resilience_odds_ratios_structure():
     assert res.n_recovery_students > 0
     assert res.n_continuing_decline_students > 0
     assert res.dropout_rate_recovery < res.dropout_rate_continuing_decline
-    
+
     # Check odds ratios
     assert "Feature" in res.odds_ratios.columns
     assert "Odds_Ratio" in res.odds_ratios.columns

@@ -109,10 +109,10 @@ def run_dlsm_effectiveness_ablation(
         f"Adding DLSM-compatible demographic features (Age, Gender) produces dAUROC = {delta_auc:+.5f} "
         f"(95% CI [{block_res.ci_95_auroc[0]:+.5f}, {block_res.ci_95_auroc[1]:+.5f}]) "
         f"and dPR-AUC = {delta_pr:+.5f} across {n_splits} GroupKFold folds (p = {p_val:.4f}). "
-        f"Demographic features provide zero incremental predictive power over core academic indicators "
-        f"(GPA, attendance, failed courses, financial stress). "
-        f"This empirically proves that direct row-level DLSM integration without actual behavioral "
-        f"telemetry (sleep debt, social media screentime, AI study habits) provides zero analytical value."
+        f"No statistically detectable incremental predictive signal was observed from overlapping "
+        f"demographics over core academic indicators (GPA, attendance, failed courses, financial stress). "
+        f"These findings do not support direct row-level DLSM integration without synchronous behavioral "
+        f"telemetry (sleep debt, social media screentime, AI study habits)."
     )
 
     res = DLSMFeatureAblationResult(

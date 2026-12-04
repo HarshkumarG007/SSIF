@@ -9,6 +9,7 @@ per docs/design.md v2.0.
 from __future__ import annotations
 
 from typing import Any
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go

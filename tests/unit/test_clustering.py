@@ -2,9 +2,7 @@
 test_clustering.py — Unit tests for trajectory phenotype clustering.
 Student Success Intelligence Framework (SSIF)
 """
-import pytest
 from src.retention.clustering import (
-    CLUSTER_FEATURES,
     TrajectoryClusteringResult,
     run_trajectory_clustering,
 )
@@ -17,7 +15,7 @@ def test_trajectory_clustering_execution():
     assert res.optimal_k == 3
     assert res.n_students > 0
     assert -1.0 <= res.bootstrap_mean_ari <= 1.0
-    
+
     # Check cluster profiles dataframe
     profiles = res.cluster_profiles
     assert len(profiles) == 3

@@ -14,23 +14,20 @@ Verifies remediations for RED-team security and compliance findings (SEC-01 thro
   - SEC-09: LMS Logins causal forward-fill temporal leakage elimination
   - SEC-10: Dataset B EPV <= 6 DoF feature constraint
 """
-import hashlib
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-import pytest
 
 from src.explainability.recourse import (
     StudentProfile,
     find_counterfactual_recourse,
-    RecourseRecommendation,
 )
 from src.placement.features import (
     anonymize_placement_quasi_identifiers,
     prepare_placement_classification_data,
 )
 from src.retention.features import compute_longitudinal_trajectories
-
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,11 +45,11 @@ def test_exp003_small_cell_suppression():
     csv_path = REPO_ROOT / "reports" / "experiments" / "EXP-003" / "qualified_excluded_profiles.csv"
     assert csv_path.exists(), "EXP-003 qualified_excluded_profiles.csv missing!"
     df = pd.read_csv(csv_path)
-    
+
     # Identify small-cell cohorts (0 < n < 5)
     small_cells = df[(df["n_qualified_excluded"] > 0) & (df["n_qualified_excluded"] < 5)]
     assert len(small_cells) > 0, "Expected small-cell demographic cohorts in test data"
-    
+
     for _, row in small_cells.iterrows():
         # Metric columns must be NaN / suppressed
         assert pd.isna(row["mean_gpa_slope"]), f"Cell n={row['n_qualified_excluded']} leaked mean_gpa_slope"

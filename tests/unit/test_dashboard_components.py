@@ -62,7 +62,7 @@ def test_dashboard_source_has_no_legacy_simulator_stub():
 
 
 def test_streamlit_observatory_headless_pages_render_without_exceptions():
-    """Verify live Streamlit execution via AppTest across updated Pages 1, 3, 5, and 7."""
+    """Verify live Streamlit execution via AppTest across all 9 Observatory views."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(REPO_ROOT / "app" / "main.py"), default_timeout=45)
@@ -70,12 +70,17 @@ def test_streamlit_observatory_headless_pages_render_without_exceptions():
     assert not at.exception, f"Page 1 exception: {at.exception}"
     assert len(at.metric) == 5
 
-    at.sidebar.radio[0].set_value("📈 Academic Retention & Trajectory Intelligence").run()
-    assert not at.exception, f"Page 3 exception: {at.exception}"
-
-    at.sidebar.radio[0].set_value("💼 Career Placement & Salary Diagnostics").run()
-    assert not at.exception, f"Page 5 exception: {at.exception}"
-
-    at.sidebar.radio[0].set_value("🌉 DLSM Compatibility & Construct Bridge").run()
-    assert not at.exception, f"Page 7 exception: {at.exception}"
+    remaining_pages = [
+        "🔍 Data Audit & Missingness Observatory",
+        "📈 Academic Retention & Trajectory Intelligence",
+        "⏱️ Survival Analysis & Hazard Observatory",
+        "💼 Career Placement & Salary Diagnostics",
+        "🔬 Explainable AI & SHAP Risk Drivers",
+        "🌉 DLSM Compatibility & Construct Bridge",
+        "🧬 Deep Empirical Pattern Lab & Synthesis Pipeline",
+        "⚗️ Research Experiments Lab",
+    ]
+    for page_name in remaining_pages:
+        at.sidebar.radio[0].set_value(page_name).run()
+        assert not at.exception, f"Page '{page_name}' exception: {at.exception}"
 

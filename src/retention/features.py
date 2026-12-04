@@ -14,9 +14,6 @@ RULE-010: Post-outcome variables are forbidden as predictors.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Sequence
-
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin

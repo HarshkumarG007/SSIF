@@ -93,9 +93,9 @@ Every SSIF component addresses a different part of that question:
 |:---|:---|:---|:---|:---|
 | **Academic Retention** | **AUROC** | 0.4945 (Majority Class) | **0.8014** (Tier 1 Logistic Regression) | GroupKFold ($k=5$, groups=`Student_ID`), zero future leakage (`RULE-062`) |
 | **Early Departure Detection** | **PR-AUC** | 0.0860 (Prevalence Floor) | **0.3643** (+323.6% precision gain) | Brier Score = 0.0669; detects risk 2 semesters before physical departure |
-| **Survival & Hazard Modeling** | **Harrell's C-Index** | 0.5000 (Random Guess) | **0.7498** ($p < 0.001$) | Log-rank test $p < 10^{-15}$; 20,000 students right-censored at semester 8 |
+| **Survival & Hazard Modeling** | **Harrell's C-Index** | 0.5000 (Random Guess) | **0.7497** ($p < 0.001$) | Log-rank test $p < 10^{-15}$; 20,000 students right-censored at semester 8 |
 | **Socioeconomic Vulnerability** | **Hazard Ratio ($\text{HR}$)** | 1.00× (Parity) | **1.98×** (95% CI: $[1.89, 2.08]$) | First-generation students face nearly double instantaneous departure hazard |
-| **Institutional Shielding** | **Hazard Ratio ($\text{HR}$)** | 1.00× (Parity) | **0.52×** (95% CI: $[0.49, 0.55]$) | Scholarship cuts departure hazard in half, neutralizing the first-gen penalty |
+| **Institutional Shielding** | **Hazard Ratio ($\text{HR}$)** | 1.00× (Parity) | **0.52×** (95% CI: $[0.49, 0.55]$) | Scholarship receipt is associated with 48% lower observed departure hazard (Cox PH association) |
 | **Advising Rebound Effect** | **Odds Ratio ($\text{OR}$)** | 1.00× (Parity) | **1.731×** ($p < 0.001$) | **+73.1% rebound odds** per counseling session after acute GPA collapse |
 | **Trajectory Phenotypes** | **Bootstrap ARI** | 0.7000 (Minimum Valid) | **0.9703** ($B=1000$ iterations) | $K$-Means ($k=3$) identifies 3 well-supported initial trajectory phenotypes (stability diagnostic) |
 | **Employability Prediction** | **AUROC / PR-AUC** | 0.5000 / 0.6880 | **0.9370 / 0.9650** | Stratified 5-Fold CV ($N=215$ candidates, EPV = 3.2 guarded) |
@@ -136,7 +136,7 @@ flowchart TD
 
     subgraph Analytical_Engines ["Analytical & Modeling Engines"]
         E1["Longitudinal Trajectory Engine<br/>Vectorized OLS Slopes (0.15s)"]
-        E2["Survival Analysis Engine<br/>Kaplan-Meier & Cox PH (C=0.7498)"]
+        E2["Survival Analysis Engine<br/>Kaplan-Meier & Cox PH (C=0.7497)"]
         E3["Resilience & Phenotype Engine<br/>K-Means (k=3, ARI=0.9703)"]
         E4["Employability Diagnostics<br/>XGBoost / LogReg (AUROC=0.9370)"]
         E5["Algorithmic Recourse Engine<br/>L1 Minimal-Effort Optimizer"]
@@ -350,9 +350,9 @@ stateDiagram-v2
 2. **Multi-Tier GroupKFold Benchmark ([`src/retention/models.py`](file:///c:/Users/Lenovo/Downloads/SSIF/src/retention/models.py)):**
    Evaluated across 5 folds grouped by `Student_ID`. Trajectory-augmented Logistic Regression achieved **AUROC = 0.8014, PR-AUC = 0.3643, Brier = 0.0669** (vastly outperforming the 0.0860 baseline prevalence).
 3. **Kaplan-Meier & Cox Proportional Hazards ([`src/retention/survival.py`](file:///c:/Users/Lenovo/Downloads/SSIF/src/retention/survival.py)):**
-   Semi-parametric survival model achieved Harrell's Concordance Index $C = 0.7498$ ($p < 0.001$):
+   Semi-parametric survival model achieved Harrell's Concordance Index $C = 0.7497$ ($p < 0.001$):
    - **First-Generation Hazard Ratio:** $\text{HR} = 1.98\times$ (95% CI: $[1.89, 2.08]$) — nearly double the instantaneous departure risk.
-   - **Scholarship Protection:** $\text{HR} = 0.52\times$ (95% CI: $[0.49, 0.55]$) — cuts departure hazard in half.
+   - **Scholarship Protection:** $\text{HR} = 0.52\times$ (95% CI: $[0.49, 0.55]$) — associated with 48% lower observed departure hazard (observational Cox association).
 4. **Trajectory Phenotypes ([`src/retention/clustering.py`](file:///c:/Users/Lenovo/Downloads/SSIF/src/retention/clustering.py)):**
    $K$-Means clustering ($k=3$) evaluated over $B=1000$ bootstrap iterations passed `RULE-017` with **Bootstrap ARI = 0.9703**:
    - *Phenotype 1: Stable Persistence (59.8% share, 8.1% dropout)*
@@ -384,7 +384,7 @@ stateDiagram-v2
 *Figure 4: WebGL 3D Predicted Risk Interaction Surface ($\text{Recent GPA} \times \text{Attendance} \rightarrow P(\text{Dropout})$). Features projected floor contours and 1-click accessibility flattening to a 2D contour heatmap.*
 
 ![Kaplan-Meier Survival Curves & Cox Hazards Observatory](docs/screenshots/04_survival_analysis.png)
-*Figure 5: Longitudinal Survival Analysis Observatory. Displays empirical Kaplan-Meier persistence curves stratified by generational status ($N=20,000$ students, Harrell's $C=0.7498$, $p < 0.001$) and Cox Proportional Hazards forest plots isolating independent hazard multipliers.*
+*Figure 5: Longitudinal Survival Analysis Observatory. Displays empirical Kaplan-Meier persistence curves stratified by generational status ($N=20,000$ students, Harrell's $C=0.7497$, $p < 0.001$) and Cox Proportional Hazards forest plots isolating independent hazard multipliers.*
 
 ---
 
@@ -938,7 +938,7 @@ data/
 | **7. No Detectable Incremental Signal from Tested Digital-Lifestyle Features** | $\Delta\text{AUROC} = -0.00005$ ($p = 0.932$) | Adding DLSM-derived digital-lifestyle proxies produced no statistically detectable predictive improvement under this specification. A non-significant result does not establish exactly zero effect — different measurement designs may find otherwise. |
 | **8. The 3D Risk Cliff** | 3D Interaction Surface ($Z \ge 0.80$) | Attendance and grades don't act in isolation. When both begin slipping simultaneously, risk multiplies exponentially into a steep departure cliff that 2D charts fail to capture. |
 | **9. Prescriptive GPS Recourse** | $L_1$ Minimal-Action Optimizer | Modern AI shouldn't just be an alarm bell; it should be a navigation GPS. SSIF computes the exact feasible recipe (e.g. 2 counseling visits + 10 fewer work hours) to safely return students to the persistent zone. |
-| **10. The 65% Degree Hiring Cliff** | Leap from 58.2% to 90.0% placement | In corporate recruitment, 65% undergraduate marks is the golden gate. Crossing from 60–65% to 65–70% causes placement probability to leap by **+31.8%**! Above 65%, placement plateau at ~90%. |
+| **10. The 65% Degree Hiring Cliff** | Leap from 58.2% to 90.0% placement | In corporate recruitment, 65% undergraduate marks aligns with a sharp screening threshold. Crossing from 60–65% to 65–70% is associated with a **+31.8%** observed placement jump; above 65%, placement plateaus near ~90% (observational, $N=215$). |
 | **11. Work Experience as a Counterbalance to Low GPA** | Observed: $31.1\% \to 72.7\%$ placement | In this cohort, low-GPA students with prior work experience were placed at a 72.7% rate (+41.6% absolute difference vs low-GPA peers without work experience) — a large observed difference, though self-selection into work experience limits causal interpretation. |
 | **12. The Course Overload Hazard** | 15 vs 18+ Credits: $7.5\% \to 13.6\%$ | Taking 18+ credits surges dropout hazard by **+80.4%**. Trying to rush graduation overloads vulnerable students into course failure cascades. |
 | **13. The Student Labor Paradox** | Survival Labor vs Career Credential | Off-campus part-time survival jobs during college actively drive dropouts (OR=1.007/hr). But verified professional work experience after college gives **5x higher odds of corporate hiring** (OR=4.98). |
@@ -1120,7 +1120,7 @@ SSIF/
 │   ├── System Architecture.md    # End-to-end architectural blueprints (v2.0)
 │   ├── Rules.md                  # 62 scientific & engineering governance rules
 │   ├── design.md                 # UI/UX design specifications
-│   ├── task.md                   # 180 tracked execution tasks across 16 phases
+│   ├── task.md                   # 181 tracked execution tasks across 16 phases
 │   ├── memory.md                 # Persistent project decision ledger
 │   ├── DEPLOYMENT_GUIDE.md       # Streamlit Cloud deployment runbook
 │   └── DLSM_CROSSLINK_DOCUMENTATION.md # Cross-study ecosystem reference
