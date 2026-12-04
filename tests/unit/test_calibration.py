@@ -3,11 +3,9 @@ tests/unit/test_calibration.py
 Unit tests for probability calibration diagnostics, ECE, MCE, and reliability curves.
 """
 import numpy as np
-import pytest
 from sklearn.linear_model import LogisticRegression
 
 from src.models.base import (
-    ClassificationMetrics,
     calibrate_classifier,
     compute_calibration_curve,
     compute_classification_metrics,

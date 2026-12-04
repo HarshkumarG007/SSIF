@@ -41,7 +41,6 @@ from src.models.registry import (
     score_retention_profile,
 )
 
-
 app = FastAPI(
     title="Student Success Intelligence Framework (SSIF) API",
     description=(

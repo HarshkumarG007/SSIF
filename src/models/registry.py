@@ -115,7 +115,7 @@ def load_model(
         model = joblib.load(model_path)
         meta: dict[str, Any] = {}
         if meta_path.exists():
-            with open(meta_path, "r", encoding="utf-8") as f:
+            with open(meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
         return model, meta
     except Exception as exc:
@@ -271,7 +271,7 @@ def get_placement_model() -> Any:
 
 def _get_placement_bootstrap() -> dict[str, Any] | None:
     boot, _ = _get_or_train_artifact("placement_bootstrap", train_and_save_placement_model)
-    return boot
+    return dict(boot) if isinstance(boot, dict) else None
 
 
 def _get_salary_model() -> tuple[Any, dict[str, Any]]:
@@ -304,13 +304,17 @@ def evaluate_candidate_readiness(
     prob = float(model.predict_proba(feat_df)[0, 1])
 
     # Vectorized empirical bootstrap CI evaluation
-    x_raw = feat_df.values[0]
-    z = (x_raw - boot["means"]) / np.where(boot["scales"] == 0.0, 1.0, boot["scales"])
-    logits = np.sum(z * boot["coefs"], axis=1) + boot["intercepts"]
-    boot_probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -30.0, 30.0)))
-    q025, q975 = float(np.percentile(boot_probs, 2.5)), float(np.percentile(boot_probs, 97.5))
-    ci_low = max(0.0, round(min(prob, q025), 4))
-    ci_high = min(1.0, round(max(prob, q975), 4))
+    if boot is not None:
+        x_raw = feat_df.values[0]
+        z = (x_raw - boot["means"]) / np.where(boot["scales"] == 0.0, 1.0, boot["scales"])
+        logits = np.sum(z * boot["coefs"], axis=1) + boot["intercepts"]
+        boot_probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -30.0, 30.0)))
+        q025, q975 = float(np.percentile(boot_probs, 2.5)), float(np.percentile(boot_probs, 97.5))
+        ci_low = max(0.0, round(min(prob, q025), 4))
+        ci_high = min(1.0, round(max(prob, q975), 4))
+    else:
+        ci_low = max(0.0, round(prob - 0.10, 4))
+        ci_high = min(1.0, round(prob + 0.10, 4))
 
     # Data-driven conditional salary estimation
     sal_model, sal_meta = _get_salary_model()

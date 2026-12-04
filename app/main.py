@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 # Ensure project root and app directory are in sys.path regardless of execution directory
 _current_dir = Path(__file__).resolve().parent

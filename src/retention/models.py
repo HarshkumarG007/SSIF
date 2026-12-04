@@ -37,6 +37,7 @@ from src.models.base import (
     MajorityClassBaseline,
     evaluate_grouped_model,
 )
+from src.models.tracking import log_experiment_run
 from src.reproducibility import resolve_seed
 from src.retention.features import prepare_retention_dataset
 
@@ -230,6 +231,15 @@ def save_benchmark_artifacts(summary_df: pd.DataFrame, results: dict[str, Classi
     report_file = out_dir / "model_benchmark.md"
     report_file.write_text("\n".join(md_content), encoding="utf-8")
     logger.info("Saved %s", report_file)
+
+    for k, m in results.items():
+        log_experiment_run(
+            experiment_name="ssif_retention_benchmark",
+            run_name=k,
+            params={"model_tier": m.model_name, "feature_set": m.feature_set, "n_samples": m.n_samples},
+            metrics={"auroc": m.auroc, "pr_auc": m.pr_auc, "brier_score": m.brier_score, "ece": m.ece, "mce": m.mce},
+            artifacts={"benchmark_report": report_file},
+        )
 
 
 if __name__ == "__main__":

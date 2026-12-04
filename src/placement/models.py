@@ -46,6 +46,7 @@ from sklearn.preprocessing import StandardScaler
 from src.data_loader import load_placement
 from src.logger import get_module_logger
 from src.models.base import compute_ece, compute_mce
+from src.models.tracking import log_experiment_run
 from src.reproducibility import resolve_seed
 from src.placement.features import (
     prepare_placement_classification_data,
@@ -276,6 +277,32 @@ def generate_placement_results_report():
     report_path = out_dir / "placement_results.md"
     report_path.write_text("\n".join(lines), encoding="utf-8")
     logger.info("Saved %s", report_path)
+
+    for _, row in df_cls.iterrows():
+        auc_mean = float(str(row["AUROC (Mean +/- Std)"]).split("+/-")[0].strip())
+        log_experiment_run(
+            experiment_name="ssif_placement_classification",
+            run_name=str(row["Model"]),
+            params={"cohort_n": 215, "cv": "StratifiedKFold-5", "model": row["Model"]},
+            metrics={
+                "auroc": auc_mean,
+                "brier_score": float(row["Brier Score"]),
+                "ece": float(row["ECE"]),
+                "mce": float(row["MCE"]),
+            },
+            artifacts={"placement_report": report_path},
+        )
+
+    for _, row in df_reg.iterrows():
+        r2_mean = float(str(row["R2 Score"]).split("+/-")[0].strip())
+        rmse_val = float(str(row["RMSE (INR)"]).replace("INR", "").replace(",", "").strip())
+        log_experiment_run(
+            experiment_name="ssif_salary_regression",
+            run_name=str(row["Model"]),
+            params={"cohort_n": 148, "placed_only": True, "cv": "KFold-5"},
+            metrics={"r2": r2_mean, "rmse": rmse_val},
+            artifacts={"placement_report": report_path},
+        )
 
 
 if __name__ == "__main__":

@@ -71,8 +71,8 @@ R_{i,t} = \mathbb{I}(v_{i,t} > 0 \land v_{i,t-1} < 0)
 
 \section{Predictive Benchmark \& Survival Modeling}
 
-\subsection{GroupKFold Benchmark Results}
-Retention models are validated using 5-Fold GroupKFold partitioning grouped on $\text{Student\_ID}$. As shown in Table~\ref{tab:models}, the trajectory-augmented Logistic Regression achieves superior calibration and discrimination.
+\subsection{GroupKFold Benchmark \& Probability Calibration}
+Retention models are validated using 5-Fold GroupKFold partitioning grouped on $\text{Student\_ID}$. As shown in Table~\ref{tab:models}, trajectory-augmented Logistic Regression preserves full discrimination ($\text{AUROC} = 0.8014$, $\text{PR-AUC} = 0.3649$) while unweighted MLE fitting eliminates class-balance probability inflation ($\text{Brier} = 0.0669$, $\text{ECE} = 0.0013$ vs. $0.2989$ when class-weighted).
 
 \begin{table}[htbp]
 \caption{Cross-Validated Model Performance (5-Fold GroupKFold)}
@@ -84,10 +84,11 @@ Retention models are validated using 5-Fold GroupKFold partitioning grouped on $
 \textbf{Model Tier} & \textbf{AUROC} & \textbf{PR-AUC} & \textbf{Brier} & \textbf{ECE} \\
 \midrule
 Tier 0: Majority Baseline & 0.4945 & 0.0860 & 0.0797 & 0.0000 \\
-Tier 1: Logistic Regression & 0.8013 & 0.3642 & 0.0669 & 0.1768 \\
-Tier 1+: LogReg + Traj. & \textbf{0.8014} & \textbf{0.3643} & 0.0669 & 0.1768 \\
-Tier 3: Random Forest & 0.7874 & 0.3223 & 0.1177 & 0.2002 \\
-Tier 4+: HistGBM + Traj. & 0.7975 & 0.3521 & 0.1692 & 0.2857 \\
+Tier 1: LogReg (Balanced) & 0.8013 & 0.3633 & 0.1772 & 0.2994 \\
+Tier 1+: LogReg+Traj (Balanced) & 0.8014 & 0.3643 & 0.1768 & 0.2989 \\
+Tier 1+: LogReg+Traj (Calibrated MLE) & \textbf{0.8014} & \textbf{0.3649} & \textbf{0.0669} & \textbf{0.0013} \\
+Tier 3: Random Forest (Balanced) & 0.7874 & 0.3223 & 0.1177 & 0.2002 \\
+Tier 4+: HistGBM+Traj (Balanced) & 0.7975 & 0.3521 & 0.1692 & 0.2857 \\
 \bottomrule
 \end{tabular}%
 }
@@ -135,8 +136,11 @@ We empirically evaluated integration feasibility with the Digital Lifestyle Spil
 \textbf{Empirical Calibration:} In a pre-registered specification-curve study across $n=355,358$ individuals, Orben and Przybylski~\cite{orben2019} established that digital technology use explains at most $0.4\%$ ($R^2 \le 0.004$) of variance in adolescent wellbeing---comparable to the effect of eating potatoes. Consequently, any claimed large direct link between isolated screen hours and academic departure in small observational datasets reflects synthetic-generator artifacts or data leakage.
 \textbf{Conclusion:} Direct row-level merging offers zero incremental predictive value. However, a representation-level construct bridge (Wasserstein distance $= 1.767$ years) proves that digital cognitive fatigue and academic strain represent parallel vulnerability pathways.
 
-\section{Algorithmic Counterfactual Recourse}
-For students flagged at high departure risk, academic advisors require actionable intervention prescriptions. Given student profile $\mathbf{x}$, target risk $\tau = 0.15$, and actionable feature set $\mathcal{A} \subset \{1, \dots, p\}$, the recourse optimization problem is:
+\subsection{Generalized Leave-One-Covariate-Out (LOCO) Attribution}
+Extending the ablation globally across all retention feature blocks under 5-fold GroupKFold ($N=79,239$) confirms that \textbf{Financial Burden} ($\Delta\text{AUROC} = +0.0370$, $p < 0.0001$) and \textbf{Academic Performance} ($\Delta\text{AUROC} = +0.0131$, $p < 0.0001$) dominate predictive signal, while DLSM Demographic Overlap produces no detectable lift ($\Delta\text{AUROC} = -0.00006$, $p = 0.0873$). On the cross-sectional MBA cohort ($N=215$), bootstrap K-Means stability gating restricts phenotype naming to $k=2$ ($\text{ARI}=0.8551 > 0.70$; $94.7\%$ vs.\ $48.3\%$ placement), rejecting $k=3,4$ ($\text{ARI} \le 0.67$) per RULE-017.
+
+\section{Causal Policy Estimates \& Algorithmic Recourse}
+Using Neyman-Orthogonal Double Machine Learning with 5-fold GroupKFold cross-fitting ($N=11,897$), institutional scholarships exhibit an estimated $-4.66$\,pp reduction in next-semester departure ($\text{AIPW } p = 5.15 \times 10^{-7}$, E-value $= 1.27$) and $+0.0239$ GPA lift ($\text{PLR } p = 0.0032$) under stated conditional exchangeability assumptions. Limiting work to $\le 15$\,hrs/week associates with a $+0.0209$ GPA lift ($p = 0.0067$), with no detectable residual direct effect on dropout ($+0.77$\,pp, $p = 0.474$). For students flagged at elevated risk, academic advisors receive L1-minimal predictive recourse suggestions given student profile $\mathbf{x}$, target risk $\tau = 0.15$, and actionable feature set $\mathcal{A} \subset \{1, \dots, p\}$:
 \begin{equation}
 \min_{\mathbf{x}^*} \sum_{j \in \mathcal{A}} c_j \left|\frac{x_j^* - x_j}{\sigma_j}\right| \quad \text{s.t.} \quad P(\text{Dropout} \mid \mathbf{x}^*) \le \tau
 \end{equation}

@@ -15,13 +15,12 @@ RULE-020: Report uncertainty for all major survival estimates.
 """
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 from lifelines import CoxPHFitter, KaplanMeierFitter
 from lifelines.statistics import logrank_test
 
@@ -174,6 +173,72 @@ def run_cox_proportional_hazards(cph_data: pd.DataFrame) -> tuple[pd.DataFrame, 
     return hr_df, c_index
 
 
+def build_kaplan_meier_plotly_figure(
+    student_surv: pd.DataFrame,
+    df_raw: pd.DataFrame,
+) -> go.Figure:
+    """
+    Generate interactive Plotly Kaplan-Meier persistence curves with Greenwood 95%
+    confidence intervals across overall cohort and socio-economic strata (TASK-060).
+    """
+    fig = go.Figure()
+
+    sem1 = df_raw[df_raw["Semester"] == 1][
+        ["Student_ID", "First_Generation", "Scholarship"]
+    ]
+    merged = pd.merge(student_surv, sem1, on="Student_ID")
+
+    curves = [
+        ("Overall Cohort", merged, "#3B82F6", "rgba(59, 130, 246, 0.16)"),
+        ("First-Generation", merged[merged["First_Generation"] == 1], "#EF4444", "rgba(239, 68, 68, 0.16)"),
+        ("Continuing-Generation", merged[merged["First_Generation"] == 0], "#10B981", "rgba(16, 185, 129, 0.16)"),
+        ("Scholarship Recipients", merged[merged["Scholarship"] == 1], "#F59E0B", "rgba(245, 158, 11, 0.16)"),
+    ]
+
+    for label, sub_df, line_color, fill_color in curves:
+        if len(sub_df) == 0:
+            continue
+        kmf = KaplanMeierFitter()
+        kmf.fit(sub_df["duration"], sub_df["event"], label=label)
+        t = kmf.survival_function_.index.to_numpy(dtype=float)
+        s = kmf.survival_function_[label].to_numpy(dtype=float)
+        ci = kmf.confidence_interval_
+        ci_low = ci.iloc[:, 0].to_numpy(dtype=float)
+        ci_high = ci.iloc[:, 1].to_numpy(dtype=float)
+
+        fig.add_trace(
+            go.Scatter(
+                x=np.concatenate([t, t[::-1]]),
+                y=np.concatenate([ci_high, ci_low[::-1]]),
+                fill="toself",
+                fillcolor=fill_color,
+                line=dict(color="rgba(255,255,255,0)", shape="hv"),
+                hoverinfo="skip",
+                showlegend=False,
+                name=f"{label} 95% CI",
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=t,
+                y=s,
+                mode="lines+markers",
+                name=label,
+                line=dict(color=line_color, width=2.5, shape="hv"),
+                marker=dict(size=5, color=line_color),
+            )
+        )
+
+    fig.update_layout(
+        title="Kaplan-Meier Persistence Probability with 95% Confidence Bands",
+        xaxis_title="Semester of Study",
+        yaxis_title="Cumulative Persistence Probability",
+        yaxis_range=[0.0, 1.05],
+        template="plotly_dark",
+    )
+    return fig
+
+
 def run_full_survival_pipeline() -> SurvivalAnalysisReport:
     """Execute complete survival analysis pipeline."""
     df_raw = load_retention()
@@ -181,6 +246,7 @@ def run_full_survival_pipeline() -> SurvivalAnalysisReport:
 
     km_table, logrank_results = run_kaplan_meier_analysis(student_surv, df_raw)
     hr_df, c_index = run_cox_proportional_hazards(cph_data)
+    km_fig = build_kaplan_meier_plotly_figure(student_surv, df_raw)
 
     report = SurvivalAnalysisReport(
         n_students=len(student_surv),
@@ -193,14 +259,18 @@ def run_full_survival_pipeline() -> SurvivalAnalysisReport:
         concordance_index=c_index,
     )
 
-    save_survival_artifacts(report)
+    save_survival_artifacts(report, km_fig=km_fig)
     return report
 
 
-def save_survival_artifacts(report: SurvivalAnalysisReport):
-    """Save reports and json metrics to reports/retention/."""
-    out_dir = Path("reports/retention")
-    out_dir.mkdir(parents=True, exist_ok=True)
+def save_survival_artifacts(
+    report: SurvivalAnalysisReport,
+    km_fig: go.Figure | None = None,
+    out_dir: Path | None = None,
+) -> Path:
+    """Save markdown report and Kaplan-Meier Plotly HTML/JSON artifacts to reports/retention/."""
+    target_dir = Path(out_dir) if out_dir else Path("reports/retention")
+    target_dir.mkdir(parents=True, exist_ok=True)
 
     # Markdown Report
     lines = [
@@ -234,9 +304,16 @@ def save_survival_artifacts(report: SurvivalAnalysisReport):
         sig_str = "Statistically Significant (p < 0.001)" if lr.p_value < 0.001 else f"p = {lr.p_value:.4f}"
         lines.append(f"- **{lr.stratum_name} ({lr.group_a} vs {lr.group_b}):** Chi-Square = `{lr.test_statistic:.2f}` — {sig_str}")
 
-    md_path = out_dir / "survival_analysis.md"
+    md_path = target_dir / "survival_analysis.md"
     md_path.write_text("\n".join(lines), encoding="utf-8")
+    if km_fig is not None:
+        html_path = target_dir / "kaplan_meier_survival.html"
+        json_path = target_dir / "kaplan_meier_survival.json"
+        km_fig.write_html(str(html_path), include_plotlyjs="cdn")
+        json_path.write_text(km_fig.to_json(), encoding="utf-8")
+        logger.info("Saved Plotly Kaplan-Meier figure to %s", html_path)
     logger.info("Saved %s", md_path)
+    return md_path
 
 
 if __name__ == "__main__":

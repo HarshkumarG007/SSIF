@@ -4,8 +4,7 @@ Student Success Intelligence Framework (SSIF)
 """
 from __future__ import annotations
 
-from typing import Any, List, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -22,7 +21,7 @@ class HealthResponse(BaseModel):
 
 class StudentProfileInput(BaseModel):
     """Real-time student state ingested from Student Information System (SIS) or LMS."""
-    student_id: Optional[str] = Field(None, description="Pseudonymized student ID")
+    student_id: str | None = Field(None, description="Pseudonymized student ID")
     gpa: float = Field(..., ge=0.0, le=4.0, description="Current cumulative GPA", examples=[2.75])
     gpa_slope: float = Field(..., ge=-2.0, le=2.0, description="Semester-over-semester GPA trajectory slope", examples=[-0.15])
     financial_stress: int = Field(..., ge=1, le=5, description="Self-reported financial stress (1=Low, 5=Severe)", examples=[3])
@@ -35,7 +34,7 @@ class StudentProfileInput(BaseModel):
 
 class RiskPredictionResponse(BaseModel):
     """Calibrated academic departure risk score with confidence intervals."""
-    student_id: Optional[str]
+    student_id: str | None
     calibrated_dropout_prob: float
     risk_level: str  # "Low Risk (Safe Persistence)", "Moderate Risk", "Elevated Risk", "Critical Risk"
     confidence_interval_95: list[float]

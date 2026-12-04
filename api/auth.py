@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hmac
 import os
+
 from fastapi import HTTPException, Request, Security, status
 from fastapi.security import APIKeyHeader
 

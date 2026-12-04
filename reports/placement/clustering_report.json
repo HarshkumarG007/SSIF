@@ -1,0 +1,57 @@
+{
+  "n_candidates": 215,
+  "selected_k": 2,
+  "is_stable": true,
+  "bootstrap_mean_ari": 0.8551,
+  "bootstrap_std_ari": 0.0844,
+  "governance_verdict": "STABLE PHENOTYPE SOLUTION (k=2, ARI=0.8551 > 0.70)",
+  "k_evaluations": [
+    {
+      "k": 2,
+      "Silhouette": 0.2511,
+      "Bootstrap Mean ARI": 0.8551,
+      "Bootstrap Std ARI": 0.0844,
+      "RULE-017 Gate (>0.70)": "PASSED"
+    },
+    {
+      "k": 3,
+      "Silhouette": 0.2523,
+      "Bootstrap Mean ARI": 0.6606,
+      "Bootstrap Std ARI": 0.2566,
+      "RULE-017 Gate (>0.70)": "FAILED (Unstable)"
+    },
+    {
+      "k": 4,
+      "Silhouette": 0.2521,
+      "Bootstrap Mean ARI": 0.6679,
+      "Bootstrap Std ARI": 0.1812,
+      "RULE-017 Gate (>0.70)": "FAILED (Unstable)"
+    }
+  ],
+  "cluster_profiles": [
+    {
+      "Cluster_ID": 0,
+      "Phenotype": "Academically Strong / Early-Career Cohort",
+      "N_Candidates": 95,
+      "Share_Pct": 44.2,
+      "Placement_Rate_Pct": 94.7,
+      "WorkEx_Share_Pct": 55.8,
+      "Mean_Degree_Pct": 70.9,
+      "Mean_Etest_Pct": 79.5,
+      "Placed_N": 90,
+      "Placed_Median_Salary_INR": 278000
+    },
+    {
+      "Cluster_ID": 1,
+      "Phenotype": "Emerging Readiness / Development Cohort",
+      "N_Candidates": 120,
+      "Share_Pct": 55.8,
+      "Placement_Rate_Pct": 48.3,
+      "WorkEx_Share_Pct": 17.5,
+      "Mean_Degree_Pct": 62.7,
+      "Mean_Etest_Pct": 66.2,
+      "Placed_N": 58,
+      "Placed_Median_Salary_INR": 250000
+    }
+  ]
+}

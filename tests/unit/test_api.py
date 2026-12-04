@@ -5,12 +5,14 @@ verifying deserialized ML endpoints, API key authentication, fail-closed product
 zero proxy divergence, and event-loop concurrency.
 """
 import asyncio
+
 import pytest
 
 fastapi = pytest.importorskip("fastapi")
 httpx = pytest.importorskip("httpx")
 
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 client = TestClient(app)

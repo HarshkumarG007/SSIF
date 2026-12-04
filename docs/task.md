@@ -118,7 +118,7 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-052 | Implement Tier 4+: XGBoost (static + trajectory features) — compute ΔAUROC vs baseline | `[✓]` | TASK-050, TASK-042 |
 | TASK-053 | Run calibration analysis for all classifiers (reliability curve, Brier score, ECE) | `[✓]` | TASK-047–TASK-052 |
 | TASK-054 | Run SHAP analysis for RF and XGBoost models (global summary, top-10 features) | `[✓]` | TASK-049–TASK-052 |
-| TASK-055 | Log all experiments to MLflow — verify all runs are reproducible (re-run with same seed) | `[ ]` | TASK-046–TASK-054 |
+| TASK-055 | Log all experiments to MLflow — verify all runs are reproducible (re-run with same seed) | `[✓]` | TASK-046–TASK-054 |
 | TASK-056 | Generate reports/retention/model_results.md — AUROC table, ΔAUROC trajectory features, Brier scores, CIs | `[✓]` | TASK-055 |
 
 ### Phase 3C — Survival Analysis
@@ -128,7 +128,7 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-057 | Create src/retention/survival.py — KM estimator (overall + stratified by Gender, First_Generation) | `[✓]` | TASK-037 |
 | TASK-058 | Fit Cox Proportional Hazards model — test PH assumption, compute hazard ratios with 95% CI | `[✓]` | TASK-057 |
 | TASK-059 | Fit Random Survival Forest — compare C-index to Cox model | `[✓]` | TASK-058 |
-| TASK-060 | Generate Kaplan-Meier curves with confidence bands — save as Plotly figures | `[ ]` | TASK-057 |
+| TASK-060 | Generate Kaplan-Meier curves with confidence bands — save as Plotly figures | `[✓]` | TASK-057 |
 | TASK-061 | Write tests: test_survival_pipeline.py — verify censoring is correctly handled, verify KM produces valid step functions | `[✓]` | TASK-057 |
 | TASK-062 | Generate reports/retention/survival_analysis.md | `[✓]` | TASK-059, TASK-060 |
 
@@ -178,7 +178,7 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-081 | Report power limitations explicitly: N=215 limits confident conclusions (RULE-025) | `[✓]` | TASK-076 |
 | TASK-082 | Subgroup analysis: placement rates by gender, work experience, specialisation | `[✓]` | TASK-078 |
 | TASK-083 | Write tests: test_placement_models.py | `[✓]` | TASK-078 |
-| TASK-084 | Log all experiments to MLflow | `[ ]` | TASK-077–TASK-082 |
+| TASK-084 | Log all experiments to MLflow | `[✓]` | TASK-077–TASK-082 |
 
 ### Phase 4C — Salary Regression (N=148)
 
@@ -188,15 +188,15 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-086 | Tier 1: Linear regression (salary) with regularization | `[✓]` | TASK-085 |
 | TASK-087 | Tier 3: Random Forest regression (salary) | `[✓]` | TASK-086 |
 | TASK-088 | Report N=148 power constraint on salary conclusions | `[✓]` | TASK-086, TASK-087 |
-| TASK-089 | Log salary experiments to MLflow separately from placement classification | `[ ]` | TASK-086, TASK-087 |
+| TASK-089 | Log salary experiments to MLflow separately from placement classification | `[✓]` | TASK-086, TASK-087 |
 
 ### Phase 4D — Employability Phenotypes
 
 | ID | Title | Status | Dependencies |
 |---|---|---|---|
-| TASK-090 | Clustering analysis for employability profiles (K-Means, k=2–4 given N=215 constraint) | `[ ]` | TASK-073 |
-| TASK-091 | Bootstrap stability (ARI) — report instability if ARI < 0.70 | `[ ]` | TASK-090 |
-| TASK-092 | If stable: analyze placement rates and salary by phenotype | `[ ]` | TASK-091 |
+| TASK-090 | Clustering analysis for employability profiles (K-Means, k=2–4 given N=215 constraint) | `[✓]` | TASK-073 |
+| TASK-091 | Bootstrap stability (ARI) — report instability if ARI < 0.70 | `[✓]` | TASK-090 |
+| TASK-092 | If stable: analyze placement rates and salary by phenotype | `[✓]` | TASK-091 |
 | TASK-093 | Write notebook 04_placement_analysis.ipynb | `[✓]` | TASK-089, TASK-092 |
 | TASK-094 | Generate reports/placement/placement_results.md | `[✓]` | TASK-089, TASK-092 |
 
@@ -370,6 +370,18 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-173 | FastAPI Security Hardening & Async Concurrency Tests (`api/auth.py` `X-API-Key`, `.env.example`, `pytest-asyncio` tests -> 105/105 passing) | `[✓]` | Phase 14 |
 | TASK-174 | Verified Empirical Data Dictionary & Formal Methodology Spec (`docs/DATA_DICTIONARY.md`, `docs/METHODOLOGY.md`, `README.md` sync) | `[✓]` | All phases |
 | TASK-175 | Streamlit Observatory SSIF 2.0 Integration (`app/main.py`, `app/components.py`, Reliability Diagrams, LOCO View, `AppTest` -> 110/110 passing) | `[✓]` | TASK-167–171 |
+
+---
+
+## PHASE 16 — LEDGER CLOSURE, STATIC CI GATES & IEEE PAPER SYNC (COMPLETED)
+
+| ID | Title | Status | Dependencies |
+|---|---|---|---|
+| TASK-176 | Employability Phenotype Discovery & Stability Gate (`src/placement/clustering.py` k=2 ARI=0.8551 > 0.70; k=3,4 unstable per RULE-017) | `[✓]` | Phase 4 |
+| TASK-177 | Kaplan-Meier Plotly Curves with 95% Greenwood Confidence Bands (`src/retention/survival.py` -> `kaplan_meier_survival.html`/`.json`) | `[✓]` | Phase 3C |
+| TASK-178 | Deterministic Experiment Manifest & Optional MLflow Tracker (`src/models/tracking.py`, `test_tracking.py`) | `[✓]` | Phase 3B, 4 |
+| TASK-179 | Synchronized IEEE LaTeX Paper & Tectonic PDF Rebuild (`papers/ssif_academic_retention_study.tex`/`.pdf` with calibration, LOCO & DML tables) | `[✓]` | Phase 11, 15 |
+| TASK-180 | Ruff Linting, Mypy Static Typing CI Gate & `F821` Fix (`pyproject.toml`, `.github/workflows/ci.yml`, `app/main.py` -> 115/115 passing) | `[✓]` | All phases |
 
 ---
 

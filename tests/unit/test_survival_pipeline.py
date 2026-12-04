@@ -2,14 +2,15 @@
 tests/unit/test_survival_pipeline.py
 Unit tests for survival analysis pipeline (TASK-061).
 """
-import numpy as np
 import pandas as pd
 import pytest
 
 from src.retention.survival import (
+    SurvivalAnalysisReport,
+    build_kaplan_meier_plotly_figure,
     prepare_survival_dataset,
-    run_cox_proportional_hazards,
     run_kaplan_meier_analysis,
+    save_survival_artifacts,
 )
 
 
@@ -59,3 +60,25 @@ class TestSurvivalPipeline:
         probs = list(km_table.values())
         for i in range(len(probs) - 1):
             assert probs[i] >= probs[i + 1]
+
+    def test_kaplan_meier_plotly_confidence_bands_and_export(self, mock_retention_data, tmp_path):
+        student_surv, _ = prepare_survival_dataset(mock_retention_data)
+        fig = build_kaplan_meier_plotly_figure(student_surv, mock_retention_data)
+        assert len(fig.data) >= 4
+        assert any("Overall Cohort" in getattr(t, "name", "") for t in fig.data)
+
+        km_table, logrank_results = run_kaplan_meier_analysis(student_surv, mock_retention_data)
+        dummy_report = SurvivalAnalysisReport(
+            n_students=2,
+            n_events=1,
+            n_censored=1,
+            overall_median_survival=3.0,
+            km_survival_table=km_table,
+            logrank_tests=logrank_results,
+            cox_hazard_ratios=pd.DataFrame([{"Covariate": "Sem_GPA", "Hazard_Ratio": 0.5}]),
+            concordance_index=0.75,
+        )
+        save_survival_artifacts(dummy_report, km_fig=fig, out_dir=tmp_path)
+        assert (tmp_path / "kaplan_meier_survival.html").exists()
+        assert (tmp_path / "kaplan_meier_survival.json").exists()
+

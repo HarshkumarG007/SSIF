@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.placement.clustering import run_placement_clustering
 from src.placement.features import (
     anonymize_placement_quasi_identifiers,
     engineer_placement_features,
@@ -72,4 +73,19 @@ class TestPlacementPipeline:
         )
         assert X.shape[1] <= 6
         assert "degree_p" in X.columns
+
+    def test_placement_clustering_ari_stability_gate(self):
+        res = run_placement_clustering(n_bootstrap=30, random_state=42, save_report=False)
+        assert res.n_candidates == 215
+        assert res.selected_k == 2
+        assert res.is_stable is True
+        assert res.bootstrap_mean_ari > 0.70
+        assert len(res.cluster_profiles) == 2
+
+    def test_placement_clustering_rejects_unstable_k_names(self):
+        res = run_placement_clustering(k_range=(3,), n_clusters=3, n_bootstrap=30, random_state=42, save_report=False)
+        assert res.is_stable is False
+        assert res.bootstrap_mean_ari <= 0.70
+        assert all("Unstable Cluster" in name for name in res.cluster_profiles["Phenotype"])
+
 
