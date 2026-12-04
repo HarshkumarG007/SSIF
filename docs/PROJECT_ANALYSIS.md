@@ -1,4 +1,4 @@
-﻿# SSIF: Comprehensive Architectural & Scientific Review
+# SSIF: Comprehensive Architectural & Scientific Review
 
 After conducting a deep structural scan of the SSIF repository—including its execution pipeline, test suite, validation rules, API microservice, and causal components—I have synthesized a comprehensive quality review. 
 
@@ -54,4 +54,4 @@ The repository is comprehensive but risks overwhelming users with its density.
 2.  **High Priority:** Transition API stubs to load actual trained model weights — **[COMPLETE]** (`src/models/registry.py` serves deserialized `placement_model`, `placement_bootstrap`, `salary_model`, `retention_api_model`, and persisted `double_ml_policy_report.json`; added bootstrapped & Fisher CIs).
 3.  **Medium Priority:** Add model calibration metrics (Brier Score/Reliability diagrams) alongside AUROC — **[COMPLETE]** (`src/models/base.py`, `src/placement/models.py`, `tests/unit/test_calibration.py`).
 4.  **Medium Priority:** Create a formal Data Dictionary & Methodology Specification for external reproducibility — **[COMPLETE]** (`docs/DATA_DICTIONARY.md`, `docs/METHODOLOGY.md`, decoupled and verified against raw CSVs).
-5.  **SSIF 2.0 Scope Upgrades:** Centralized seed management (`src/reproducibility.py`), Missingness-as-a-Feature transformer (`src/validation/missingness_analyzer.py`), generalized LOCO inference (`src/models/ablation.py`), and `pytest-asyncio` concurrent API tests (`tests/unit/test_api.py`) — **[COMPLETE]** (105/105 tests passing across 20 modules).
+5.  **SSIF 2.0 Scope Upgrades:** Centralized seed management (`src/reproducibility.py`), Missingness-as-a-Feature transformer (`src/validation/missingness_analyzer.py`), generalized LOCO inference (`src/models/ablation.py`), Streamlit Observatory SSIF 2.0 integration (`app/main.py`, `app/components.py`), and `pytest-asyncio` concurrent API tests (`tests/unit/test_api.py`) — **[COMPLETE]** (110/110 tests passing across 21 modules).

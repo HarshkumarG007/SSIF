@@ -176,6 +176,20 @@ def run_retention_loco_benchmark(
         "",
     ])
     (out_dir / "loco_ablation_report.md").write_text(md, encoding="utf-8")
+    (out_dir / "loco_ablation_report.json").write_text(
+        json.dumps(
+            {
+                "full_auroc": round(suite.full_metrics.auroc, 4),
+                "full_pr_auc": round(suite.full_metrics.pr_auc, 4),
+                "full_brier": round(suite.full_metrics.brier_score, 4),
+                "n_samples": len(X),
+                "n_splits": n_splits,
+                "blocks": summary_df.to_dict(orient="records"),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     return summary_df
 
 

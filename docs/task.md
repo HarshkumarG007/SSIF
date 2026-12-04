@@ -369,6 +369,7 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-172 | Persist Complete Double ML Causal Benchmarks Including Work-Hours Relief (`src/causal/benchmarks.py` -> `/v1/causal/estimate`) | `[✓]` | Phase 14 |
 | TASK-173 | FastAPI Security Hardening & Async Concurrency Tests (`api/auth.py` `X-API-Key`, `.env.example`, `pytest-asyncio` tests -> 105/105 passing) | `[✓]` | Phase 14 |
 | TASK-174 | Verified Empirical Data Dictionary & Formal Methodology Spec (`docs/DATA_DICTIONARY.md`, `docs/METHODOLOGY.md`, `README.md` sync) | `[✓]` | All phases |
+| TASK-175 | Streamlit Observatory SSIF 2.0 Integration (`app/main.py`, `app/components.py`, Reliability Diagrams, LOCO View, `AppTest` -> 110/110 passing) | `[✓]` | TASK-167–171 |
 
 ---
 

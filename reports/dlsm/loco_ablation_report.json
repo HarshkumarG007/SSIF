@@ -1,0 +1,74 @@
+{
+  "full_auroc": 0.8014,
+  "full_pr_auc": 0.3649,
+  "full_brier": 0.0669,
+  "n_samples": 79239,
+  "n_splits": 5,
+  "blocks": [
+    {
+      "Feature Block": "DLSM_Demographics_Overlap",
+      "N Features": 2,
+      "Full AUROC": 0.8014,
+      "Without-Block AUROC": 0.8014,
+      "Delta AUROC": -6e-05,
+      "95% CI Lower": -0.00013,
+      "95% CI Upper": 1e-05,
+      "Delta PR-AUC": -3e-05,
+      "Delta Brier": 0.0,
+      "p-value": 0.0873,
+      "Significant": false
+    },
+    {
+      "Feature Block": "Trajectory_Dynamics",
+      "N Features": 15,
+      "Full AUROC": 0.8014,
+      "Without-Block AUROC": 0.8012,
+      "Delta AUROC": 0.00014,
+      "95% CI Lower": -0.00061,
+      "95% CI Upper": 0.00092,
+      "Delta PR-AUC": 0.00079,
+      "Delta Brier": -5e-05,
+      "p-value": 0.6037,
+      "Significant": false
+    },
+    {
+      "Feature Block": "Academic_Performance",
+      "N Features": 3,
+      "Full AUROC": 0.8014,
+      "Without-Block AUROC": 0.7883,
+      "Delta AUROC": 0.01309,
+      "95% CI Lower": 0.01116,
+      "95% CI Upper": 0.01487,
+      "Delta PR-AUC": 0.03043,
+      "Delta Brier": -0.00169,
+      "p-value": 0.0,
+      "Significant": true
+    },
+    {
+      "Feature Block": "Engagement_Telemetry",
+      "N Features": 3,
+      "Full AUROC": 0.8014,
+      "Without-Block AUROC": 0.8,
+      "Delta AUROC": 0.00134,
+      "95% CI Lower": 0.00066,
+      "95% CI Upper": 0.00199,
+      "Delta PR-AUC": 0.00163,
+      "Delta Brier": -0.00011,
+      "p-value": 0.0052,
+      "Significant": false
+    },
+    {
+      "Feature Block": "Financial_Burden",
+      "N Features": 9,
+      "Full AUROC": 0.8014,
+      "Without-Block AUROC": 0.7643,
+      "Delta AUROC": 0.03704,
+      "95% CI Lower": 0.03212,
+      "95% CI Upper": 0.04191,
+      "Delta PR-AUC": 0.06189,
+      "Delta Brier": -0.00343,
+      "p-value": 0.0,
+      "Significant": true
+    }
+  ]
+}

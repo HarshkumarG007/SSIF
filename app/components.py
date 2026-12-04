@@ -199,14 +199,16 @@ def render_limitation_banner(message: str | None = None):
 
 def apply_plotly_theme(fig: go.Figure, title: str | None = None, height: int = 440) -> go.Figure:
     """Apply research-lab dark styling to 2D and 3D Plotly figures per docs/design.md."""
+    existing_title = getattr(getattr(fig.layout, "title", None), "text", None)
+    resolved_title = title if title is not None else (existing_title or "")
     layout_update: dict[str, Any] = {
         "paper_bgcolor": COLOR_BG_DARK,
         "plot_bgcolor": COLOR_SURFACE,
-        "margin": dict(l=40, r=30, t=50 if title else 25, b=40),
+        "margin": dict(l=40, r=30, t=50 if resolved_title else 25, b=40),
         "height": height,
         "font": dict(family="Inter, sans-serif", color="#F1F5F9", size=12),
         "title": dict(
-            text=title or "",
+            text=resolved_title,
             font=dict(family="Playfair Display, serif", size=16, color="#F8FAFC"),
         ),
         "legend": dict(
@@ -281,30 +283,49 @@ def apply_plotly_theme(fig: go.Figure, title: str | None = None, height: int = 4
 def build_risk_surface_figure(flatten_2d: bool = False) -> go.Figure:
     """
     §6.1 Risk Surface — GPA × Attendance → Predicted Dropout Probability.
-    Shows the nonlinear interaction between GPA slide and attendance erosion.
-    Includes floor contour projection (project_z=True) and 2D heatmap toggle.
+    Evaluates the deserialized GroupKFold retention pipeline holding other
+    profile covariates at empirical panel medians.
     """
     gpa_grid = np.linspace(1.5, 4.0, 35)
     att_grid = np.linspace(50.0, 100.0, 35)
     GPA, ATT = np.meshgrid(gpa_grid, att_grid)
 
-    # Calibrated empirical logistic risk function
-    logit = -0.8 - 1.6 * (GPA - 2.8) - 0.04 * (ATT - 82)
-    Z = 1.0 / (1.0 + np.exp(-logit))
+    try:
+        from src.models.registry import get_retention_model
 
+        ret_model, _ = get_retention_model()
+        grid_df = pd.DataFrame({
+            "Sem_GPA": GPA.ravel(),
+            "gpa_slope": -0.116,
+            "Financial_Stress": 2.1,
+            "Work_Hours": 16.5,
+            "Attendance": ATT.ravel(),
+            "First_Generation": 0.0,
+            "Scholarship": 0.0,
+            "Semester": 3.0,
+        })
+        Z = ret_model.predict_proba(grid_df)[:, 1].reshape(GPA.shape)
+        title_suffix = "Deserialized GroupKFold Model"
+    except Exception:
+        logit = -0.8 - 1.6 * (GPA - 2.8) - 0.04 * (ATT - 82)
+        Z = 1.0 / (1.0 + np.exp(-logit))
+        title_suffix = "Empirical Reference Surface"
+
+    z_max = max(0.45, float(np.max(Z)))
     colorscale = [
-        [0.0, COLOR_SUCCESS],  # Persistent low risk (< 15%)
-        [0.35, COLOR_WARNING], # Elevated risk (15–35%)
-        [1.0, COLOR_DANGER],   # High risk (> 35%)
+        [0.0, COLOR_SUCCESS],
+        [0.35, COLOR_WARNING],
+        [1.0, COLOR_DANGER],
     ]
 
     if flatten_2d:
-        # 2D Contour Heatmap Flat Projection
         fig = go.Figure(data=[
             go.Contour(
                 x=gpa_grid,
                 y=att_grid,
                 z=Z,
+                zmin=0.0,
+                zmax=z_max,
                 colorscale=colorscale,
                 colorbar=dict(title="P(Dropout)", tickformat=".0%"),
                 contours=dict(coloring="heatmap", showlabels=True),
@@ -313,15 +334,16 @@ def build_risk_surface_figure(flatten_2d: bool = False) -> go.Figure:
         fig.update_layout(
             xaxis_title="Recent GPA (1.5 – 4.0)",
             yaxis_title="Attendance Rate (%)",
-            title="Predicted Dropout Risk Surface (2D Contour Projection)",
+            title=f"Predicted Dropout Risk Surface (2D Contour • {title_suffix})",
         )
     else:
-        # 3D WebGL Surface with Floor Contour
         fig = go.Figure(data=[
             go.Surface(
                 x=gpa_grid,
                 y=att_grid,
                 z=Z,
+                cmin=0.0,
+                cmax=z_max,
                 colorscale=colorscale,
                 colorbar=dict(title="P(Dropout)", tickformat=".0%"),
                 contours_z=dict(show=True, usecolormap=True, project_z=True),
@@ -334,10 +356,111 @@ def build_risk_surface_figure(flatten_2d: bool = False) -> go.Figure:
                 zaxis_title="P(Dropout next sem.)",
                 camera=dict(eye=dict(x=-1.5, y=-1.5, z=0.9)),
             ),
-            title="Predicted Dropout Risk Surface — GPA × Attendance (WebGL 3D)",
+            title=f"Predicted Dropout Risk Surface — GPA × Attendance ({title_suffix})",
         )
 
     return apply_plotly_theme(fig, height=500)
+
+
+def build_reliability_diagram_figure(curves: dict[str, dict[str, Any]]) -> go.Figure:
+    """
+    Build interactive probability calibration reliability diagram comparing
+    model curves against perfect calibration (y = x diagonal).
+    """
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=[0.0, 1.0],
+            y=[0.0, 1.0],
+            mode="lines",
+            name="Perfect Calibration (y = x)",
+            line=dict(color=COLOR_NEUTRAL, width=2, dash="dash"),
+        )
+    )
+
+    palette = [COLOR_SUCCESS, COLOR_DANGER, COLOR_PRIMARY, COLOR_WARNING]
+    for idx, (label, curve) in enumerate(curves.items()):
+        counts = curve.get("bin_counts", [])
+        prob_pred = curve.get("prob_pred", [])
+        prob_true = curve.get("prob_true", [])
+        # Filter out empty bins so lines trace observed empirical bins accurately
+        pts = [
+            (px_v, py_v, cnt)
+            for px_v, py_v, cnt in zip(prob_pred, prob_true, counts)
+            if cnt > 0
+        ]
+        if not pts:
+            continue
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ns = [p[2] for p in pts]
+        ece = curve.get("ece", 0.0)
+        brier = curve.get("brier_score", 0.0)
+        color = palette[idx % len(palette)]
+        fig.add_trace(
+            go.Scatter(
+                x=xs,
+                y=ys,
+                mode="lines+markers",
+                name=f"{label} (ECE={ece:.4f}, Brier={brier:.4f})",
+                line=dict(color=color, width=3),
+                marker=dict(size=8, color=color),
+                text=[f"Mean Pred: {px_v:.3f}<br>Observed Rate: {py_v:.3f}<br>Bin N={n:,}" for px_v, py_v, n in zip(xs, ys, ns)],
+                hoverinfo="text",
+            )
+        )
+
+    fig.update_layout(
+        xaxis_title="Mean Predicted Departure Probability",
+        yaxis_title="Observed Empirical Departure Frequency",
+        xaxis_range=[-0.02, 1.02],
+        yaxis_range=[-0.02, 1.02],
+    )
+    return apply_plotly_theme(fig, "Probability Calibration Reliability Diagram (5-Fold GroupKFold)", height=450)
+
+
+def build_loco_attribution_figure(loco_df: pd.DataFrame) -> go.Figure:
+    """
+    Build horizontal bar chart of generalized Leave-One-Covariate-Out (LOCO)
+    marginal Delta AUROC values with 95% fold confidence intervals.
+    """
+    ordered = loco_df.sort_values("Delta AUROC", ascending=True).reset_index(drop=True)
+    colors = [
+        COLOR_PRIMARY if sig else COLOR_NEUTRAL
+        for sig in ordered.get("Significant", [False] * len(ordered))
+    ]
+
+    err_plus = (ordered["95% CI Upper"] - ordered["Delta AUROC"]).clip(lower=0.0)
+    err_minus = (ordered["Delta AUROC"] - ordered["95% CI Lower"]).clip(lower=0.0)
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=ordered["Delta AUROC"],
+                y=ordered["Feature Block"],
+                orientation="h",
+                marker_color=colors,
+                error_x=dict(
+                    type="data",
+                    symmetric=False,
+                    array=err_plus.tolist(),
+                    arrayminus=err_minus.tolist(),
+                    color="#E2E8F0",
+                ),
+                text=[
+                    f"{d:+.5f} (p={p:.4f})"
+                    for d, p in zip(ordered["Delta AUROC"], ordered["p-value"])
+                ],
+                textposition="outside",
+            )
+        ]
+    )
+    fig.add_vline(x=0.0, line_dash="dash", line_color=COLOR_WARNING)
+    fig.update_layout(
+        xaxis_title="Marginal AUROC Contribution (Full - Without Block)",
+        yaxis_title="Feature Domain Block",
+    )
+    return apply_plotly_theme(fig, "Generalized LOCO Feature-Block Attribution (5-Fold GroupKFold)", height=400)
 
 
 def build_trajectory_ribbons_figure(

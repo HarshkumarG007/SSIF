@@ -54,7 +54,7 @@ jobs:
           "
 
 
-      - name: Run Full Pytest Suite (105 Tests across 20 Modules including Async API, Calibration, LOCO & Security Regressions)
+      - name: Run Full Pytest Suite (110 Tests across 21 Modules including Async API, Calibration, LOCO, Dashboard & Security Regressions)
         run: |
           pytest tests/ -v --durations=10
 

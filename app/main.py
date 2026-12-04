@@ -37,6 +37,8 @@ try:
         COLOR_WARNING,
         apply_custom_css,
         apply_plotly_theme,
+        build_loco_attribution_figure,
+        build_reliability_diagram_figure,
         build_risk_scatter_3d_figure,
         build_risk_surface_figure,
         build_trajectory_ribbons_figure,
@@ -55,6 +57,8 @@ except ModuleNotFoundError:
         COLOR_WARNING,
         apply_custom_css,
         apply_plotly_theme,
+        build_loco_attribution_figure,
+        build_reliability_diagram_figure,
         build_risk_scatter_3d_figure,
         build_risk_surface_figure,
         build_trajectory_ribbons_figure,
@@ -65,6 +69,14 @@ except ModuleNotFoundError:
 from src.data_loader import load_dlsm_b, load_placement, load_retention
 from src.retention.features import compute_longitudinal_trajectories
 from src.explainability.recourse import StudentProfile, find_counterfactual_recourse
+from src.models.base import evaluate_grouped_model
+from src.models.registry import (
+    RETENTION_API_FEATURES,
+    evaluate_candidate_readiness,
+    predict_retention_prob,
+    score_retention_profile,
+)
+from src.reproducibility import resolve_seed
 from src.cross_dataset.synthesis_analytics import (
     compute_retention_deep_insights,
     compute_placement_deep_insights,
@@ -137,13 +149,79 @@ def get_synthesis_metrics():
     return compute_cross_dataset_synthesis_metrics()
 
 
+@st.cache_data
+def get_calibration_comparison_data() -> tuple[dict[str, dict], pd.DataFrame]:
+    """Compute 5-fold GroupKFold calibration reliability comparison (Calibrated MLE vs Class-Balanced)."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    seed = resolve_seed()
+    df = compute_longitudinal_trajectories(get_retention_data())
+    X = df[RETENTION_API_FEATURES].copy()
+    X["gpa_slope"] = X["gpa_slope"].fillna(0.0)
+    y = df["Target_Dropout_Next_Sem"].astype(int)
+    groups = df["Student_ID"]
+
+    specs = {
+        "Calibrated MLE (Production)": Pipeline([
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(max_iter=1000, random_state=seed)),
+        ]),
+        "Class-Weighted (Unadjusted Balanced)": Pipeline([
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=seed)),
+        ]),
+    }
+
+    curves: dict[str, dict] = {}
+    rows = []
+    for label, pipe in specs.items():
+        m, _ = evaluate_grouped_model(
+            pipe, X, y, groups,
+            model_name=label,
+            feature_set="8 SIS/LMS Features",
+            n_splits=5,
+            random_state=seed,
+        )
+        curves[label] = m.reliability_curve
+        rows.append({
+            "Model Configuration": label,
+            "AUROC": f"{m.auroc:.4f}",
+            "PR-AUC": f"{m.pr_auc:.4f}",
+            "Brier Score": f"{m.brier_score:.4f}",
+            "ECE": f"{m.ece:.4f}",
+            "MCE": f"{m.mce:.4f}",
+        })
+
+    return curves, pd.DataFrame(rows)
+
+
+@st.cache_data
+def get_loco_attribution_data() -> tuple[pd.DataFrame, dict]:
+    """Load persisted generalized LOCO block attribution report or compute on demand."""
+    json_path = ROOT / "reports" / "dlsm" / "loco_ablation_report.json"
+    if not json_path.exists():
+        from src.dlsm.effectiveness_test import run_retention_loco_benchmark
+        run_retention_loco_benchmark()
+
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    return pd.DataFrame(data["blocks"]), {
+        "full_auroc": data["full_auroc"],
+        "full_pr_auc": data["full_pr_auc"],
+        "full_brier": data["full_brier"],
+        "n_samples": data["n_samples"],
+        "n_splits": data["n_splits"],
+    }
+
+
 # ─── Sidebar Navigation ─────────────────────────────────────────────────────
 
 st.sidebar.markdown(
     """
     <div style="padding: 10px 0 20px 0; border-bottom: 1px solid #334155;">
         <h2 style="margin: 0; font-size: 1.4rem; color: #F8FAFC;">SSIF Observatory</h2>
-        <span style="font-size: 0.8rem; color: #38BDF8; font-family: 'JetBrains Mono';">v0.1.0 • Research Edition</span>
+        <span style="font-size: 0.8rem; color: #38BDF8; font-family: 'JetBrains Mono';">v2.0.0 • Research Edition</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -247,9 +325,10 @@ if selected_page == "🏛️ Executive Overview & Framework KPIs":
         st.caption("All models evaluated under GroupKFold (groups=Student_ID) or Stratified 5-Fold CV.")
 
         leaderboard_data = pd.DataFrame([
-            {"Domain": "Retention", "Model Tier": "Tier 1: Logistic Regression", "AUROC": "0.8014", "PR-AUC": "0.3643", "Brier Score": "0.1768"},
-            {"Domain": "Retention", "Model Tier": "Tier 4: HistGBM (Boosted Trees)", "AUROC": "0.7975", "PR-AUC": "0.3521", "Brier Score": "0.1692"},
-            {"Domain": "Retention", "Model Tier": "Tier 3: Random Forest", "AUROC": "0.7874", "PR-AUC": "0.3223", "Brier Score": "0.1177"},
+            {"Domain": "Retention", "Model Tier": "Tier 1: Logistic Regression (Full 32f Calibrated)", "AUROC": "0.8014", "PR-AUC": "0.3649", "Brier Score": "0.0669"},
+            {"Domain": "Retention", "Model Tier": "API Production: Logistic (8 SIS/LMS Calibrated)", "AUROC": "0.7794", "PR-AUC": "0.3165", "Brier Score": "0.0696"},
+            {"Domain": "Retention", "Model Tier": "Tier 4: HistGBM (Class-Balanced)", "AUROC": "0.7975", "PR-AUC": "0.3521", "Brier Score": "0.1692"},
+            {"Domain": "Retention", "Model Tier": "Tier 3: Random Forest (Class-Balanced)", "AUROC": "0.7874", "PR-AUC": "0.3223", "Brier Score": "0.1177"},
             {"Domain": "Retention", "Model Tier": "Tier 0: Majority Class Baseline", "AUROC": "0.4945", "PR-AUC": "0.0860", "Brier Score": "0.0797"},
             {"Domain": "Placement", "Model Tier": "Tier 1: Logistic Regression (N=215)", "AUROC": "0.9370", "PR-AUC": "0.9650", "Brier Score": "0.1007"},
             {"Domain": "Placement", "Model Tier": "Tier 3: Random Forest (N=215)", "AUROC": "0.9099", "PR-AUC": "0.9480", "Brier Score": "0.1037"},
@@ -470,45 +549,46 @@ elif selected_page == "📈 Academic Retention & Trajectory Intelligence":
             sim_first_gen = st.selectbox("First-Generation Student?", ["Yes", "No"])
             sim_scholarship = st.selectbox("Institutional Scholarship?", ["No", "Yes"])
 
-        # Calibrated Logistic Probability Approximation based on empirical coefficients
-        # Intercept and weights fitted from Tier 1+ model
-        logit = (
-            -0.8
-            - 1.1 * (sim_gpa - 2.8)
-            - 1.8 * sim_slope
-            + 0.35 * (sim_stress - 2.5)
-            + 0.02 * (sim_work - 15)
-            - 0.03 * (sim_att - 85)
-            + (0.65 if sim_first_gen == "Yes" else -0.1)
-            - (0.60 if sim_scholarship == "Yes" else 0.0)
+        prof = StudentProfile(
+            gpa=sim_gpa,
+            gpa_slope=sim_slope,
+            financial_stress=sim_stress,
+            work_hours=float(sim_work),
+            attendance=float(sim_att),
+            first_gen=(sim_first_gen == "Yes"),
+            scholarship=(sim_scholarship == "Yes"),
+            semester=sim_sem,
         )
-        sim_prob = 1.0 / (1.0 + np.exp(-logit))
+        scored = score_retention_profile(prof)
+        sim_prob = scored["calibrated_dropout_prob"]
+        ci_low, ci_high = scored["confidence_interval_95"]
+        brier_cal = scored["brier_score_calibration"]
 
     with col_sim_right:
         st.subheader("Calibrated Risk Assessment")
-        
-        # Risk Tier Classification
-        if sim_prob < 0.12:
-            risk_tier = "LOW RISK"
+
+        # Calibrated institutional risk tiers anchored to 8.73% base departure rate
+        if sim_prob < 0.10:
+            risk_tier = "LOW RISK (SAFE PERSISTENCE)"
             risk_color = COLOR_SUCCESS
-            advisory = "Student demonstrates stable academic persistence. Standard advising schedule recommended."
-        elif sim_prob < 0.25:
-            risk_tier = "WATCH LIST"
+            advisory = "Student demonstrates stable academic persistence near or below institutional baseline (8.73%)."
+        elif sim_prob < 0.20:
+            risk_tier = "MODERATE RISK / WATCH LIST"
             risk_color = COLOR_WARNING
-            advisory = "Early warning indicators detected (minor trajectory or financial stress). Proactive academic check-in recommended."
-        elif sim_prob < 0.45:
-            risk_tier = "ELEVATED RISK"
+            advisory = "Early warning indicators detected (above 8.73% base rate). Proactive academic check-in recommended."
+        elif sim_prob < 0.35:
+            risk_tier = "ELEVATED RISK (>2x BASE RATE)"
             risk_color = "#F97316"
-            advisory = "Significant attrition probability. Schedule mandatory tutoring review and financial aid consultation."
+            advisory = "Significant attrition probability exceeding 2x institutional baseline. Schedule tutoring and financial aid review."
         else:
-            risk_tier = "HIGH RISK"
+            risk_tier = "CRITICAL RISK (>4x BASE RATE)"
             risk_color = COLOR_DANGER
-            advisory = "Urgent departure warning. Immediate multi-department intervention (Dean, Academic Advisor, Emergency Aid) required."
+            advisory = "Urgent departure warning exceeding 4x institutional baseline. Immediate multi-department intervention required."
 
         st.markdown(
             f"""
             <div style="background: {COLOR_SURFACE}; border: 2px solid {risk_color}; padding: 22px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-                <div style="font-size: 0.9rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.05em;">Predicted Next-Semester Departure Probability</div>
+                <div style="font-size: 0.9rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.05em;">Calibrated Next-Semester Departure Probability</div>
                 <div style="font-size: 3.2rem; font-weight: 700; color: {risk_color}; font-family: 'Playfair Display'; margin: 10px 0;">
                     {sim_prob*100:.1f}%
                 </div>
@@ -523,21 +603,18 @@ elif selected_page == "📈 Academic Retention & Trajectory Intelligence":
             unsafe_allow_html=True,
         )
 
-        st.caption(f"Estimated 95% Confidence Interval: [{max(0.0, sim_prob-0.06):.2f} — {min(1.0, sim_prob+0.06):.2f}] • Model Brier Score: 0.1768")
+        st.caption(
+            f"Fisher Information 95% Confidence Interval: [{ci_low:.3f} — {ci_high:.3f}] • "
+            f"5-Fold GroupKFold Brier Score: {brier_cal:.4f} • Deserialized Model (retention_api_model)"
+        )
 
-        # Algorithmic Counterfactual Recourse
+        # Algorithmic Counterfactual Recourse evaluated against exact production predictor
         if sim_prob >= 0.15:
-            prof = StudentProfile(
-                gpa=sim_gpa,
-                gpa_slope=sim_slope,
-                financial_stress=sim_stress,
-                work_hours=float(sim_work),
-                attendance=float(sim_att),
-                first_gen=(sim_first_gen == "Yes"),
-                scholarship=(sim_scholarship == "Yes"),
-                semester=sim_sem,
+            recourse = find_counterfactual_recourse(
+                prof,
+                target_risk=0.15,
+                predictor=predict_retention_prob,
             )
-            recourse = find_counterfactual_recourse(prof, target_risk=0.15)
 
             st.markdown(
                 f"""
@@ -586,10 +663,14 @@ elif selected_page == "📈 Academic Retention & Trajectory Intelligence":
         )
 
     st.markdown("---")
-    st.subheader("🌐 Dimensional Trajectory Intelligence (WebGL 3D Charts — docs/design.md §6.1 & §6.2)")
-    st.caption("Interactive 3D WebGL visualizations isolating multi-variable trajectory dynamics. Depth is strictly earned by real co-evolving metrics.")
+    st.subheader("🌐 Dimensional Trajectory Intelligence & Calibration Diagnostics")
+    st.caption("Interactive 3D WebGL trajectory surfaces paired with 5-Fold GroupKFold probability calibration reliability curves.")
 
-    tab_3d_surf, tab_3d_ribbon = st.tabs(["🌐 Risk Interaction Surface (§6.1)", "🎗️ Individual Trajectory Ribbons (§6.2)"])
+    tab_3d_surf, tab_3d_ribbon, tab_calib = st.tabs([
+        "🌐 Risk Interaction Surface (§6.1)",
+        "🎗️ Individual Trajectory Ribbons (§6.2)",
+        "📏 Probability Calibration & Reliability",
+    ])
 
     with tab_3d_surf:
         col_opt1, col_opt2 = st.columns([3, 1])
@@ -615,6 +696,18 @@ elif selected_page == "📈 Academic Retention & Trajectory Intelligence":
         fig_ribbon = build_trajectory_ribbons_figure(df_ret, flatten_2d=ribbon_flat, n_students=40)
         show_chart(fig_ribbon)
         st.caption("Rotating the 3D space reveals how attendance decay often precedes GPA collapse by 1–2 semesters.")
+
+    with tab_calib:
+        st.markdown("##### Why Probability Calibration Matters for Operational Advising")
+        st.caption(
+            "An imbalanced classifier trained with `class_weight='balanced'` preserves ranking (AUROC ~0.78) "
+            "but systematically inflates predicted departure risks above true empirical frequencies. "
+            "Unweighted MLE aligns predicted probabilities directly to observed dropout rates across all probability deciles."
+        )
+        cal_curves, cal_table = get_calibration_comparison_data()
+        fig_rel = build_reliability_diagram_figure(cal_curves)
+        show_chart(fig_rel)
+        show_dataframe(cal_table, hide_index=True)
 
 
 
@@ -729,6 +822,63 @@ elif selected_page == "💼 Career Placement & Salary Diagnostics":
         )
         fig_sal = apply_plotly_theme(fig_sal, "Salary Distribution by Specialization and Gender")
         show_chart(fig_sal)
+
+    st.markdown("---")
+    st.subheader("🎯 Interactive Placement Readiness & Bootstrap CI Explorer (`N=215` Constrained EPV)")
+    st.caption(
+        "Evaluates candidate placement probability using the deserialized 5-feature constrained-EPV logistic pipeline "
+        "(`placement_model`) with `B=200` bootstrap replicates for 95% confidence intervals and Ridge conditional salary bands."
+    )
+
+    col_plc_in, col_plc_out = st.columns([1.1, 1.0])
+    with col_plc_in:
+        pc1, pc2 = st.columns(2)
+        with pc1:
+            p_degree = st.slider("Undergraduate Degree (%)", 45.0, 95.0, 68.0, 0.5, key="plc_deg")
+            p_ssc = st.slider("10th Grade SSC (%)", 40.0, 95.0, 72.0, 0.5, key="plc_ssc")
+            p_hsc = st.slider("12th Grade HSC (%)", 40.0, 98.0, 75.0, 0.5, key="plc_hsc")
+            p_mba = st.slider("MBA Percentage (%)", 50.0, 80.0, 65.0, 0.5, key="plc_mba")
+        with pc2:
+            p_etest = st.slider("Employability Test (%)", 50.0, 98.0, 80.0, 0.5, key="plc_etest")
+            p_workex = st.selectbox("Prior Work Experience?", ["Yes", "No"], key="plc_workex")
+            p_spec = st.selectbox("MBA Specialisation", ["Mkt&Fin", "Mkt&HR"], key="plc_spec")
+
+    plc_eval = evaluate_candidate_readiness(
+        ssc_p=p_ssc,
+        hsc_p=p_hsc,
+        degree_p=p_degree,
+        etest_p=p_etest,
+        mba_p=p_mba,
+        workex=(p_workex == "Yes"),
+        specialisation=p_spec,
+    )
+    plc_prob = plc_eval["placement_probability"]
+    plc_ci = plc_eval["confidence_interval_95"]
+    plc_sal = plc_eval["expected_salary_inr_range"]
+    plc_color = COLOR_SUCCESS if plc_prob >= 0.75 else COLOR_WARNING if plc_prob >= 0.50 else COLOR_DANGER
+
+    with col_plc_out:
+        st.markdown(
+            f"""
+            <div style="background: {COLOR_SURFACE}; border: 2px solid {plc_color}; padding: 18px; border-radius: 10px; text-align: center; margin-bottom: 14px;">
+                <div style="font-size: 0.85rem; color: #94A3B8; text-transform: uppercase;">Estimated Placement Probability (Bootstrapped 95% CI)</div>
+                <div style="font-size: 2.8rem; font-weight: 700; color: {plc_color}; font-family: 'Playfair Display'; margin: 6px 0;">
+                    {plc_prob*100:.1f}%
+                </div>
+                <div style="font-size: 0.88rem; color: #E2E8F0; margin-bottom: 8px;">
+                    95% Bootstrap CI (B=200): <b>[{plc_ci[0]*100:.1f}% — {plc_ci[1]*100:.1f}%]</b>
+                </div>
+                <div style="display: inline-block; background: {plc_color}; color: #020617; font-weight: 700; padding: 3px 12px; border-radius: 20px; font-size: 0.82rem;">
+                    {plc_eval['readiness_tier']}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown(f"**Conditional Salary Range (Placed Ridge Cohort):** INR {plc_sal[0]:,} – INR {plc_sal[1]:,}")
+        for fac in plc_eval["top_readiness_factors"]:
+            st.markdown(f"• <span style='font-size:0.84rem; color:#F1F5F9;'>{fac}</span>", unsafe_allow_html=True)
+        st.caption("Exploratory institutional snapshot (N=215); Ridge salary R^2 ~ 0.00 reflects compressed corporate pay bands.")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -891,6 +1041,22 @@ elif selected_page == "🌉 DLSM Compatibility & Construct Bridge":
         > **Scientific Takeaway:** Adding DLSM's only compatible variables (`Age`, `Gender`) yields $\\Delta\\text{AUROC} \\approx 0.0000$ ($p = 0.93$).
         > Without true behavioural telemetry (`Sleep_Hours`, `Daily_Social_Media_Hours`), direct integration offers zero analytical value, providing empirical confirmation for the NO-GO verdict.
         """
+    )
+
+    st.markdown("---")
+    st.subheader("🔍 Generalized Leave-One-Covariate-Out (LOCO) Domain Attribution")
+    st.caption(
+        "Extends single-block ablation via `src/models/ablation.py` across all five retention domains "
+        "(5-Fold GroupKFold, N=79,239). Quantifies each domain's unique marginal AUROC contribution."
+    )
+    loco_df, loco_meta = get_loco_attribution_data()
+    fig_loco = build_loco_attribution_figure(loco_df)
+    show_chart(fig_loco)
+    show_dataframe(loco_df, hide_index=True)
+    st.caption(
+        f"Full 32-feature baseline: AUROC = {loco_meta['full_auroc']:.4f} | "
+        f"PR-AUC = {loco_meta['full_pr_auc']:.4f} | Brier = {loco_meta['full_brier']:.4f}. "
+        "Financial Burden (+0.0370 AUROC) and Academic Performance (+0.0131 AUROC) drive retention discrimination while DLSM Demographic Overlap remains null."
     )
 
     st.info(
