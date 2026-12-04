@@ -1,0 +1,13 @@
+.git
+.gitignore
+.github
+tools/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+experiments/mlruns/
+mlruns/
+*.log

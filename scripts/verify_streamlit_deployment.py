@@ -19,7 +19,7 @@ def run_preflight_checks():
     print("=" * 60)
     print("[PRE-FLIGHT] SSIF STREAMLIT CLOUD DEPLOYMENT VERIFICATION")
     print("=" * 60)
-    
+
     # 1. Check requirements.txt
     req_file = root / "requirements.txt"
     assert req_file.exists(), "[FAIL] requirements.txt missing!"
@@ -37,7 +37,7 @@ def run_preflight_checks():
     print("[OK] .streamlit/config.toml theme verified (Dark HSL palette configured)")
 
     # 3. Check Datasets
-    from src.data_loader import load_retention, load_placement, load_dlsm_b
+    from src.data_loader import load_placement, load_retention
     df_ret = load_retention()
     assert len(df_ret) == 79239, f"[FAIL] Unexpected retention row count: {len(df_ret)}"
     print(f"[OK] Dataset A (Retention) loaded successfully: {len(df_ret):,} records")
@@ -47,7 +47,6 @@ def run_preflight_checks():
     print(f"[OK] Dataset B (Placement) loaded successfully: {len(df_plc)} candidates")
 
     # 4. Check App Imports & Recourse Engine
-    from app.components import apply_custom_css, apply_plotly_theme
     from src.explainability.recourse import StudentProfile, find_counterfactual_recourse
     prof = StudentProfile(gpa=2.8, gpa_slope=-0.10, financial_stress=3, work_hours=20.0, attendance=80.0, first_gen=False, scholarship=False)
     rec = find_counterfactual_recourse(prof, target_risk=0.20)

@@ -56,10 +56,10 @@ jobs:
 
       - name: Run Static Linting (Ruff) & Type Checking (Mypy)
         run: |
-          ruff check src/ api/ app/ tests/
-          mypy src/ api/ app/
+          ruff check src/ api/ app/ tests/ experiments/ scripts/ dataset_feasibility_audit.py
+          mypy src/ api/ app/ experiments/ scripts/ dataset_feasibility_audit.py
 
-      - name: Run Full Pytest Suite (117 Tests across 22 Modules including Async API, Calibration, LOCO, Clustering, Tracking, Dashboard & Security Regressions)
+      - name: Run Full Pytest Suite (118 Tests across 22 Modules including Async API, Calibration, LOCO, Clustering, Tracking, Dashboard & Security Regressions)
         run: |
           pytest tests/ -v --durations=10
 
@@ -76,4 +76,39 @@ jobs:
           python -m src.retention.resilience
           python -m src.dlsm.effectiveness_test
           python scripts/generate_notebooks.py
+
+  docker:
+    name: Docker Build & API Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        # Pinning to immutable commit SHA (CWE-829 / SEC-06)
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Build Production Container Image
+        run: |
+          docker build -t ssif-api:ci .
+
+      - name: Verify Live Container Health & Inference Endpoints
+        run: |
+          docker run -d --name ssif-ci-api -p 8000:8000 ssif-api:ci
+          for i in $(seq 1 15); do
+            if curl -fsS http://localhost:8000/health; then
+              echo ""
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8000/health
+          curl -fsS -X POST http://localhost:8000/v1/retention/predict \
+            -H "Content-Type: application/json" \
+            -d '{"gpa":2.2,"gpa_slope":-0.25,"financial_stress":4,"work_hours":30.0,"attendance":70.0,"first_gen":true,"scholarship":false,"semester":3}'
+          echo ""
+
+      - name: Dump Container Logs & Cleanup
+        if: always()
+        run: |
+          docker logs ssif-ci-api || true
+          docker rm -f ssif-ci-api || true
 

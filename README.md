@@ -3,7 +3,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![CI Status](https://github.com/HarshkumarG007/SSIF/actions/workflows/ci.yml/badge.svg)](https://github.com/HarshkumarG007/SSIF/actions)
-[![Tests Passing](https://img.shields.io/badge/tests-117%2F117%20passing-brightgreen.svg)](tests/)
+[![Tests Passing](https://img.shields.io/badge/tests-118%2F118%20passing-brightgreen.svg)](tests/)
 [![Streamlit Cloud](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ssif-research.streamlit.app/)
 [![Live Observatory](https://img.shields.io/badge/Streamlit%20Cloud-Live%20Observatory-FF4B4B.svg)](https://ssif-research.streamlit.app/)
 [![Research Paper](https://img.shields.io/badge/IEEE%20Format-Paper%20PDF-8B5CF6.svg)](papers/ssif_academic_retention_study.pdf)
@@ -109,7 +109,7 @@ Every SSIF component addresses a different part of that question:
 | **Early Warning Horizon (EXP-004)**| **Early Career AUC** | 0.5000 (Random) | **0.7469 (S1-S2) → 0.8387 (S4)**| GroupKFold validation indicating early signals are predictive of 4-year outcomes within this dataset |
 | **Budget Optimizer (EXP-005)** | **Pareto Frontier ROI** | Unoptimized ad-hoc allocation| **0.0533 reductions / $1** | HiGHS Linear Programming across $10K-$500K portfolios; advising prioritizes first |
 | **Causal Double ML (DML)** | **Average Treatment Effect (ATE)** | Observational association | **-4.66 pp Dropout / +0.024 GPA** | Neyman-orthogonal cross-fitting with GroupKFold ($p < 10^{-6}$, E-value = 1.27) |
-| **Code Reliability & Testing** | **Automated Tests** | Standard smoke tests | **117/117 Passed** (100% pass rate) | Pytest suite across 22 modules covering validators, calibration, LOCO inference, placement clustering, tracking, causal DML, async API & Streamlit AppTest |
+| **Code Reliability & Testing** | **Automated Tests** | Standard smoke tests | **118/118 Passed** (100% pass rate) | Pytest suite across 22 modules covering validators, calibration, LOCO inference, placement clustering, tracking, causal DML, async API, `CITATION.cff` & Streamlit AppTest |
 
 ![SSIF Executive Research Observatory](docs/screenshots/01_executive_overview.png)
 *Figure 1: The SSIF Research Observatory Executive Dashboard (ssif-research.streamlit.app). Features dimensional elevation cards, glassmorphic research context panels, and live framework KPIs across 79,239 longitudinal student-semester records.*
@@ -153,7 +153,7 @@ flowchart TD
         D1["Streamlit Cloud Live Observatory<br/>(7 Interactive Views)"]
         D2["Camera-Ready IEEE Paper PDF<br/>(Automated Tectonic Engine)"]
         D3["Master Kaggle Publication Suite<br/>(Standalone Notebook & Article)"]
-        D4["Continuous Integration (CI)<br/>(117/117 Pytest + Ruff/Mypy)"]
+        D4["Continuous Integration (CI)<br/>(118/118 Pytest + Ruff/Mypy + Docker)"]
     end
 
     A1 --> V1 & V2 & V3
@@ -197,7 +197,7 @@ flowchart TD
 
 ```
   PHASE 0 ──► PHASE 1 ──► PHASE 2 ──► PHASE 3 ──► PHASE 4 ──► PHASE 5 ──► PHASES 6-7 ──► PHASE 8 ──► PHASE 9 ──► PHASE 10 ──► PHASE 11
-  Governance   Scaffold    Auditing   Retention   Placement    Bridge     DLSM Gate     Recourse   Dashboard   117 Tests     Paper/PDF
+  Governance   Scaffold    Auditing   Retention   Placement    Bridge     DLSM Gate     Recourse   Dashboard   118 Tests     Paper/PDF
 ```
 
 ---
@@ -766,7 +766,7 @@ flowchart TD
   5. *Structural Group/Temporal Drift:* Tests performance differences between random and grouped cross-validation splits.
   6. *Demographic Fairness Screen:* Checks four-fifths rule adverse impact ratios across sensitive cohorts.
   7. *Literature Plausibility Benchmark:* Verifies that reported performance aligns with published behavioral science caps.
-- **Automated Pytest Suite ([`tests/unit/`](file:///c:/Users/Lenovo/Downloads/SSIF/tests/unit/)):** Full test suite at **117/117 unit and integration tests** (22 test modules including `pytest-asyncio` API concurrency & Streamlit `AppTest` verification) plus `ruff` & `mypy` checks on GitHub Actions CI.
+- **Automated Pytest Suite ([`tests/unit/`](file:///c:/Users/Lenovo/Downloads/SSIF/tests/unit/)):** Full test suite at **118/118 unit and integration tests** (22 test modules including `pytest-asyncio` API concurrency & Streamlit `AppTest` verification) plus repo-wide `ruff`, `mypy`, and Docker container checks on GitHub Actions CI.
 
 #### Engineering Decisions & Scientific Rationale
 - **Zero-Dependency Architecture:** Built with pure Python, standard NumPy, and scikit-learn so it can be copied into any research environment and executed immediately on raw CSVs.
@@ -1012,7 +1012,7 @@ pip install -r requirements.txt
 pip install --no-deps -e .
 ```
 
-### 2. Run Automated Pytest Suite (117 Tests Across All 22 Modules)
+### 2. Run Automated Pytest Suite (118 Tests Across All 22 Modules)
 ```bash
 pytest tests/ -v
 ```
@@ -1080,7 +1080,7 @@ streamlit run app/main.py
 
 ```
 SSIF/
-├── .github/workflows/ci.yml      # CI/CD pipeline running 117 tests + ruff & mypy on Python 3.11 & 3.12
+├── .github/workflows/ci.yml      # CI/CD pipeline running 118 tests, repo-wide ruff/mypy & Docker smoke check
 ├── .streamlit/config.toml        # Observatory dark HSL research theme
 ├── .env.example                  # Security & PRNG environment configuration template
 ├── api/                          # Deployment-ready Research FastAPI REST Microservice
@@ -1110,6 +1110,8 @@ SSIF/
 │       ├── ssif_macro_pipeline_cohorts.csv
 │       ├── ssif_higher_ed_synthesis_metrics.json / .csv
 │       └── README.md
+├── CITATION.cff                  # GitHub Citation File Format 1.2.0 metadata & IEEE manuscript citation
+├── .dockerignore                 # Clean build exclusions for container images
 ├── Dockerfile                    # Production multi-stage, non-root microservice container
 ├── docker-compose.yml            # Multi-container orchestration (FastAPI + Streamlit)
 ├── docs/                         # Governance constitution & specifications
@@ -1120,7 +1122,7 @@ SSIF/
 │   ├── System Architecture.md    # End-to-end architectural blueprints (v2.0)
 │   ├── Rules.md                  # 62 scientific & engineering governance rules
 │   ├── design.md                 # UI/UX design specifications
-│   ├── task.md                   # 181 tracked execution tasks across 16 phases
+│   ├── task.md                   # 182 tracked execution tasks across 16 phases
 │   ├── memory.md                 # Persistent project decision ledger
 │   ├── DEPLOYMENT_GUIDE.md       # Streamlit Cloud deployment runbook
 │   └── DLSM_CROSSLINK_DOCUMENTATION.md # Cross-study ecosystem reference
@@ -1165,7 +1167,7 @@ SSIF/
 │   ├── dlsm/                     # Compatibility gate & generalized LOCO feature ablation
 │   ├── explainability/           # SHAP TreeExplainer & algorithmic recourse engine
 │   └── cross_dataset/            # Synthesis analytics & Wasserstein representation bridge
-├── tests/unit/                   # 117 Automated unit & integration tests across 22 test modules
+├── tests/unit/                   # 118 Automated unit & integration tests across 22 test modules
 │   ├── test_api.py               # Sync & pytest-asyncio concurrent REST endpoint & auth tests
 │   ├── test_calibration.py       # ECE, MCE, reliability curves & Platt calibration tests
 │   ├── test_dashboard_components.py # Headless Streamlit AppTest & Observatory figure builders

@@ -32,10 +32,9 @@ import json
 import logging
 import sys
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from scipy import stats
-import statsmodels.formula.api as smf
 
 # Setup paths
 PROJECT_ROOT = Path(__file__).resolve().parent.parent

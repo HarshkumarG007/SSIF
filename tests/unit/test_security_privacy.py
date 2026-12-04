@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from src.explainability.recourse import (
     StudentProfile,
@@ -210,3 +211,15 @@ def test_legal_notice_and_license_attribution():
     assert "EU AI Act" in not_content
     assert "FERPA" in not_content
     assert "DPDP Act" in not_content
+
+
+def test_citation_cff_valid_metadata():
+    """Verify repository CITATION.cff parses cleanly with required Apache-2.0 and CFF 1.2.0 fields."""
+    cff_path = REPO_ROOT / "CITATION.cff"
+    assert cff_path.exists(), "CITATION.cff missing!"
+    data = yaml.safe_load(cff_path.read_text(encoding="utf-8"))
+    assert data["cff-version"] == "1.2.0"
+    assert data["license"] == "Apache-2.0"
+    assert data["repository-code"] == "https://github.com/HarshkumarG007/SSIF"
+    assert len(data["authors"]) >= 1
+    assert data["preferred-citation"]["type"] == "article"

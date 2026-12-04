@@ -1,5 +1,5 @@
 # Multi-stage secure production build for SSIF Microservice
-FROM python:3.11-slim as base
+FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

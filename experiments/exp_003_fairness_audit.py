@@ -65,11 +65,11 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 from scipy import stats
-import statsmodels.formula.api as smf
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -464,7 +464,7 @@ students from specific demographic groups?
 """
 
 
-def main() -> None:
+def main() -> dict[str, Any]:
     logger.info("=" * 60)
     logger.info("EXP-003: Socio-Economic Fairness Audit — START")
     logger.info("=" * 60)

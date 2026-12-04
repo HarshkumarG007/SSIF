@@ -11,8 +11,9 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any, cast
 
-sys.stdout.reconfigure(encoding="utf-8")
+cast(Any, sys.stdout).reconfigure(encoding="utf-8")
 
 CHROME_PATH = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 OUTPUT_DIR = Path("docs/screenshots")
@@ -47,7 +48,7 @@ def run():
         page_tabs = [t for t in tabs if t.get("type") == "page"]
         if not page_tabs:
             raise RuntimeError(f"No page tab found in Chrome tabs: {tabs}")
-        
+
         target_tab = next((t for t in page_tabs if "8502" in t.get("url", "")), page_tabs[0])
         ws_url = target_tab["webSocketDebuggerUrl"]
         print(f"Connected to CDP page tab: {target_tab.get('title')} at {ws_url}", flush=True)
@@ -108,7 +109,7 @@ def run():
         select_radio_index(0, wait_sec=3)
         scroll_to(0)
         take_screenshot("01_executive_overview.png")
-        
+
         scroll_to(480)
         take_screenshot("01b_leaderboard_pillars.png")
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import io
-import os
 import shutil
 import subprocess
 import sys
@@ -81,7 +80,7 @@ def compile_paper() -> bool:
 
     compiler = ensure_tectonic()
     print(f"[COMPILE] Compiling {TEX_FILE.name} with Tectonic...")
-    
+
     cmd = [
         str(compiler),
         str(TEX_FILE),
@@ -89,9 +88,9 @@ def compile_paper() -> bool:
         str(PAPERS_DIR),
         "--print",
     ]
-    
+
     result = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True)
-    
+
     if result.returncode != 0:
         print("[FAIL] Compilation error encountered:")
         print(result.stderr or result.stdout)

@@ -51,8 +51,8 @@ import json
 import sys
 from itertools import product
 from pathlib import Path
+from typing import Any
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -289,8 +289,6 @@ def generate_summary_markdown(
     placement_rate: float,
 ) -> str:
     baseline_grad_rate = sensitivity_df[sensitivity_df["intervention_efficacy"] == 0.0]["graduation_rate_pct"].mean()
-    best_stage = ponr["highest_impact_stage"]
-    best_gain = ponr["highest_impact_gain"]
 
     return f"""# EXP-002: Pipeline Resilience Stress Test
 ## Student Success Intelligence Framework (SSIF)
@@ -378,7 +376,7 @@ subsequent stages to amplify graduation and placement rates significantly.
 """
 
 
-def main() -> None:
+def main() -> dict[str, Any]:
     logger.info("=" * 60)
     logger.info("EXP-002: Pipeline Resilience Stress Test — START")
     logger.info("=" * 60)

@@ -57,6 +57,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -65,7 +66,7 @@ from scipy.optimize import linprog
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.data_loader import load_retention, load_placement
+from src.data_loader import load_retention
 from src.logger import get_module_logger
 
 logger = get_module_logger("experiments.exp_005")
@@ -337,7 +338,7 @@ def generate_summary_markdown(
     ]
     sens_tbl = sens_subset.to_markdown(index=False)
 
-    return f"""# EXP-005: Intervention ROI Optimizer
+    return """# EXP-005: Intervention ROI Optimizer
 ## Student Success Intelligence Framework (SSIF)
 
 ### Research Question
@@ -380,7 +381,7 @@ per dollar of institutional budget?
 {subgroup_tbl}
 
 > **Top-priority segment:** `{top_subgroup['subgroup'] if top_subgroup is not None else 'N/A'}`
-> (ROI: {top_subgroup['roi_per_dollar']:.5f} reductions/dollar)
+> (ROI: {f"{top_subgroup['roi_per_dollar']:.5f}" if top_subgroup is not None else 'N/A'} reductions/dollar)
 > Primary recommended lever: `{top_subgroup['primary_lever'] if top_subgroup is not None else 'N/A'}`
 
 ---
@@ -412,7 +413,7 @@ per dollar of institutional budget?
 """
 
 
-def main() -> None:
+def main() -> dict[str, Any]:
     logger.info("=" * 60)
     logger.info("EXP-005: Intervention ROI Optimizer — START")
     logger.info("=" * 60)

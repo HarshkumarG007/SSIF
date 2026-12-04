@@ -11,20 +11,21 @@ Generates 7 interactive research notebooks for public replication, sharing, and 
   - 06_dlsm_compatibility.ipynb: Formal compatibility gate, schema overlap scorer (0.154), NO-GO verdict
   - 07_dlsm_effectiveness.ipynb: 5-Fold GroupKFold feature ablation, Delta AUROC ~ 0.00 empirical proof
 """
-import sys
 from pathlib import Path
+from typing import Any
+
 import nbformat as nbf
 
 
-def make_cell_md(text: str):
+def make_cell_md(text: str) -> Any:
     return nbf.v4.new_markdown_cell(text.strip())
 
 
-def make_cell_code(code: str):
+def make_cell_code(code: str) -> Any:
     return nbf.v4.new_code_cell(code.strip())
 
 
-def build_notebook_01() -> nbf.NotebookNode:
+def build_notebook_01() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -111,7 +112,7 @@ plt.show()
     return nb
 
 
-def build_notebook_02() -> nbf.NotebookNode:
+def build_notebook_02() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -188,7 +189,7 @@ plt.show()
     return nb
 
 
-def build_notebook_03() -> nbf.NotebookNode:
+def build_notebook_03() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -259,7 +260,7 @@ plt.show()
     return nb
 
 
-def build_notebook_04() -> nbf.NotebookNode:
+def build_notebook_04() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -325,7 +326,7 @@ plt.show()
     return nb
 
 
-def build_notebook_05() -> nbf.NotebookNode:
+def build_notebook_05() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -388,7 +389,7 @@ plt.show()
     return nb
 
 
-def build_notebook_06() -> nbf.NotebookNode:
+def build_notebook_06() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -433,7 +434,7 @@ print("3. Longitudinal panel design capturing habit fluctuations prior to academ
     return nb
 
 
-def build_notebook_07() -> nbf.NotebookNode:
+def build_notebook_07() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_cell_md("""
@@ -443,7 +444,7 @@ def build_notebook_07() -> nbf.NotebookNode:
 This notebook executes the formal 5-Fold GroupKFold feature ablation experiment (Phase 7):
 - **Experiment A0:** Pure Academic & Institutional Baseline (15 features, excluding demographics).
 - **Experiment A1:** Academic Baseline + Overlapping DLSM Demographics (Age, Gender, 17 features).
-- **Hypothesis Testing:** Paired cross-validated comparison testing whether $\Delta\text{AUROC} \approx 0.00$.
+- **Hypothesis Testing:** Paired cross-validated comparison testing whether $\\Delta\\text{AUROC} \\approx 0.00$.
 - **Scientific Takeaway:** Finds no statistically detectable incremental predictive signal from partial demographic overlap without synchronous behavioral telemetry.
         """),
         make_cell_code("""

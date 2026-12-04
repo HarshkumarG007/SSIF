@@ -42,12 +42,12 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
-from scipy import stats
 
 # ─── Path Bootstrap ──────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,8 +109,8 @@ def run_dropout_logit(df: pd.DataFrame) -> sm.discrete.discrete_model.LogitResul
 def run_monte_carlo(
     df: pd.DataFrame,
     n_bootstrap: int = N_BOOTSTRAP,
-    rng: np.random.Generator = None,
-) -> dict:
+    rng: np.random.Generator | None = None,
+) -> dict[str, Any]:
     """
     Fast parametric bootstrap: instead of resampling 20K students (O(N^2) concat),
     we resample ROWS within each student group using df.sample(), which is O(N logN).
@@ -292,7 +292,7 @@ unstructured survival labor (>15 hrs/week off-campus) to institutional work-stud
 """
 
 
-def main() -> None:
+def main() -> dict[str, Any]:
     logger.info("=" * 60)
     logger.info("EXP-001: Labor-Policy Intervention Simulation -- START")
     logger.info("=" * 60)

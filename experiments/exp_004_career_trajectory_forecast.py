@@ -61,12 +61,13 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score, f1_score, brier_score_loss
+from sklearn.metrics import brier_score_loss, f1_score, roc_auc_score
 from sklearn.model_selection import GroupKFold, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -86,9 +87,9 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.data_loader import load_placement, load_retention
+from src.data_loader import load_retention
 from src.logger import get_module_logger
-from src.retention.features import compute_longitudinal_trajectories, STATIC_NUMERIC_FEATURES
+from src.retention.features import STATIC_NUMERIC_FEATURES, compute_longitudinal_trajectories
 
 logger = get_module_logger("experiments.exp_004")
 OUT_DIR = ROOT / "reports" / "experiments" / "EXP-004"
@@ -291,7 +292,7 @@ def generate_summary_markdown(
     window_df: pd.DataFrame,
 ) -> str:
     best_row = perf_df.sort_values("auc", ascending=False).iloc[0] if len(perf_df) > 0 else None
-    stabilized = window_df[window_df["stabilized"] == True]
+    stabilized = window_df[window_df["stabilized"].astype(bool)]
     stab_window = stabilized.iloc[0]["window"] if len(stabilized) > 0 else "Not reached within S4"
 
     crs_by_gen = "N/A"
@@ -358,7 +359,7 @@ years before students reach the job market?
 """
 
 
-def main() -> None:
+def main() -> dict[str, Any]:
     logger.info("=" * 60)
     logger.info("EXP-004: Career Trajectory Forecasting — START")
     logger.info("=" * 60)

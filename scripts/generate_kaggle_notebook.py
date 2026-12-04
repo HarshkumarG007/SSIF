@@ -8,18 +8,20 @@ Creates a standalone, publication-grade Kaggle Notebook:
   - Embeds all research findings: OLS Trajectories, GroupKFold, Cox PH, Phenotypes, Resilience & DLSM Gate
 """
 from pathlib import Path
+from typing import Any
+
 import nbformat as nbf
 
 
-def make_md(text: str):
+def make_md(text: str) -> Any:
     return nbf.v4.new_markdown_cell(text.strip())
 
 
-def make_code(code: str):
+def make_code(code: str) -> Any:
     return nbf.v4.new_code_cell(code.strip())
 
 
-def build_kaggle_master_notebook() -> nbf.NotebookNode:
+def build_kaggle_master_notebook() -> Any:
     nb = nbf.v4.new_notebook()
     nb.cells = [
         make_md("""
@@ -28,9 +30,9 @@ def build_kaggle_master_notebook() -> nbf.NotebookNode:
 
 ---
 
-**Author:** Harshkumar G. ([GitHub: SSIF](https://github.com/HarshkumarG007/SSIF) | [DLSM Research](https://github.com/HarshkumarG007/DLSM))  
-**Framework:** Student Success Intelligence Framework (SSIF)  
-**License:** Apache License 2.0  
+**Author:** Harshkumar G. ([GitHub: SSIF](https://github.com/HarshkumarG007/SSIF) | [DLSM Research](https://github.com/HarshkumarG007/DLSM))
+**Framework:** Student Success Intelligence Framework (SSIF)
+**License:** Apache License 2.0
 **Datasets Analyzed:**
 1. [Student Retention and Academic Performance Panel](https://www.kaggle.com/datasets/razanihababdellatif/student-retention-and-academic-performance-data) (79,239 rows, 20,000 students)
 2. [MBA Placement and Employability Data](https://www.kaggle.com/datasets/ameythakur20/placement-data) (215 candidates)
@@ -43,10 +45,10 @@ def build_kaggle_master_notebook() -> nbf.NotebookNode:
 Higher education institutions face systemic challenges: identifying students at risk of premature departure early enough to provide effective institutional interventions, and optimizing career placement outcomes upon graduation.
 
 This study implements an audited, zero-data-leakage computational framework:
-1. **Longitudinal Trajectory Engine:** Vectorized OLS linear regression computes per-student cumulative GPA slope, velocity ($\Delta\text{GPA}/\Delta\text{Semester}$), volatility, and decline indices with strict temporal causality.
-2. **Survival Analysis:** Kaplan-Meier and Cox Proportional Hazards modeling ($C = 0.7497$) show that **first-generation status associates with nearly double instantaneous departure hazard ($\text{HR} = 1.98$, $p < 0.001$)**, while institutional scholarships associate with 48% lower hazard ($\text{HR} = 0.52$).
-3. **Resilience & Phenotypes:** K-Means clustering ($k=3$, Bootstrap ARI = 0.9703) isolates 3 persistent phenotypes. A recovery cohort ($N=5,563$) achieves a **22.6% dropout rate vs 41.9%** for unrecovered peers, with **Academic Advising associated with higher rebound odds ($\text{OR} = 1.731$, $p < 0.001$)**.
-4. **DLSM Cross-Study Integration Gate:** An empirical 5-Fold GroupKFold feature ablation shows that demographic overlap alone yields $\Delta\text{AUROC} = -0.00005$ ($p = 0.932$), supporting a strict **NO-GO** verdict for row-level merges without synchronous behavioral telemetry while maintaining representation-level construct mapping.
+1. **Longitudinal Trajectory Engine:** Vectorized OLS linear regression computes per-student cumulative GPA slope, velocity ($\\Delta\\text{GPA}/\\Delta\\text{Semester}$), volatility, and decline indices with strict temporal causality.
+2. **Survival Analysis:** Kaplan-Meier and Cox Proportional Hazards modeling ($C = 0.7497$) show that **first-generation status associates with nearly double instantaneous departure hazard ($\\text{HR} = 1.98$, $p < 0.001$)**, while institutional scholarships associate with 48% lower hazard ($\\text{HR} = 0.52$).
+3. **Resilience & Phenotypes:** K-Means clustering ($k=3$, Bootstrap ARI = 0.9703) isolates 3 persistent phenotypes. A recovery cohort ($N=5,563$) achieves a **22.6% dropout rate vs 41.9%** for unrecovered peers, with **Academic Advising associated with higher rebound odds ($\\text{OR} = 1.731$, $p < 0.001$)**.
+4. **DLSM Cross-Study Integration Gate:** An empirical 5-Fold GroupKFold feature ablation shows that demographic overlap alone yields $\\Delta\\text{AUROC} = -0.00005$ ($p = 0.932$), supporting a strict **NO-GO** verdict for row-level merges without synchronous behavioral telemetry while maintaining representation-level construct mapping.
         """),
         make_md("## 1. Environment Setup & Data Loading"),
         make_code("""
@@ -114,7 +116,7 @@ print(df_ret.isnull().sum()[df_ret.isnull().sum() > 0])
         make_md("""
 ## 3. Vectorized Longitudinal Trajectory Engine (Zero Leakage)
 
-Standard tabular machine learning treats semester observations as independent rows, ignoring historical velocity. We compute cumulative OLS slopes, volatility, and consecutive decline metrics using *only past and current semesters* ($\le t$):
+Standard tabular machine learning treats semester observations as independent rows, ignoring historical velocity. We compute cumulative OLS slopes, volatility, and consecutive decline metrics using *only past and current semesters* ($\\le t$):
 $$\\text{Slope} = \\frac{n \\sum (t \\cdot \\text{GPA}_t) - \\sum t \\sum \\text{GPA}_t}{n \\sum t^2 - (\\sum t)^2}$$
         """),
         make_code("""
@@ -122,7 +124,7 @@ def compute_trajectories(df: pd.DataFrame) -> pd.DataFrame:
     res = df.sort_values(["Student_ID", "Semester"]).copy()
     grp = res.groupby("Student_ID")
     n = grp.cumcount() + 1
-    
+
     X = res["Semester"]
     Y = res["Sem_GPA"]
     Sx = grp["Semester"].cumsum()
@@ -131,18 +133,18 @@ def compute_trajectories(df: pd.DataFrame) -> pd.DataFrame:
     Sxy = (X * Y).groupby(res["Student_ID"]).cumsum()
     denom = n * Sxx - (Sx ** 2)
     num = n * Sxy - (Sx * Sy)
-    
+
     res["n_semesters"] = n
     res["gpa_slope"] = np.where(n >= 2, num / np.where(denom == 0, np.nan, denom), 0.0)
     res["gpa_velocity"] = grp["Sem_GPA"].diff().fillna(0.0)
     res["prev_velocity"] = grp["gpa_velocity"].shift(1).fillna(0.0)
     res["recovery_index"] = np.where((res["gpa_velocity"] > 0) & (res["prev_velocity"] < 0), 1, 0)
-    
+
     # Consecutive decline index
     gpa_decreased = (res["gpa_velocity"] < 0).astype(int)
     sub_grp = (~(res["gpa_velocity"] < 0)).groupby(res["Student_ID"]).cumsum()
     res["decline_index"] = np.where(n >= 2, gpa_decreased.groupby([res["Student_ID"], sub_grp]).cumsum(), 0)
-    
+
     return res
 
 df_traj = compute_trajectories(df_ret)
@@ -172,7 +174,7 @@ for fold, (train_idx, val_idx) in enumerate(gkf.split(X, y, groups=groups)):
     scaler = StandardScaler()
     X_train = scaler.fit_transform(X.iloc[train_idx])
     X_val = scaler.transform(X.iloc[val_idx])
-    
+
     model = LogisticRegression(max_iter=1000, random_state=42)
     model.fit(X_train, y[train_idx])
     oof_probs[val_idx] = model.predict_proba(X_val)[:, 1]
@@ -265,7 +267,7 @@ profiles
         make_md("""
 ## 7. Academic Resilience & Recovery Signatures (Phase 3E)
 
-What distinguishes students who recover from an academic shock ($\Delta\text{GPA} \le -0.3$) from those who drop out?
+What distinguishes students who recover from an academic shock ($\\Delta\\text{GPA} \\le -0.3$) from those who drop out?
 We analyze the $N=5,563$ students who engineered a verified recovery signature.
         """),
         make_code("""
@@ -314,11 +316,11 @@ We extend our deep gratitude, thanksgiving, and respect to the original dataset 
 * **Sri Syra** ([@srisyra02](https://www.kaggle.com/srisyra02)) — Curator of the [AI and Social Media Impact: Student Health & Grades](https://www.kaggle.com/datasets/srisyra02/ai-and-social-media-impact-student-health-and-grades) (16,000 student records). Sincere thanks for curating this landmark digital health cohort.
 * **Sister Research Framework:** [HarshkumarG007/DLSM](https://github.com/HarshkumarG007/DLSM) (Digital Lifestyle Spillover Modeling).
 
-> **📢 Ethical Data Citation & Download Call-to-Action:**  
+> **📢 Ethical Data Citation & Download Call-to-Action:**
 > Please visit the original Kaggle dataset pages linked above to **upvote the creators' work** and **download the raw datasets directly from their Kaggle repositories** for your own research and replications.
 
 ---
-**Repository & Full Source:** [HarshkumarG007/SSIF](https://github.com/HarshkumarG007/SSIF)  
+**Repository & Full Source:** [HarshkumarG007/SSIF](https://github.com/HarshkumarG007/SSIF)
 **Interactive Web Observatory:** Run `streamlit run app/main.py`
         """),
     ]

@@ -284,7 +284,6 @@ def section_structure(df, feats, y, task, group, time_col):
         const = [f for f in feats if (df.groupby(group)[f].nunique(dropna=False) <= 1).mean() > 0.95]
         if const:
             say(f"    entity-constant features (memorisation risk under random splits): {const}")
-        n_per = df.groupby(group)[group].transform("size")
         traj = []
         for f in num:
             gf = df.groupby(group)[f].mean()

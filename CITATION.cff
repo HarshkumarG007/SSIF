@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use SSIF in your research, software pipeline, or policy benchmark, please cite it using the metadata below."
+type: software
+title: "Student Success Intelligence Framework (SSIF): Longitudinal Survival Trajectories, Academic Resilience, and Cross-Study Digital Telemetry Governance"
+abstract: "A leakage-guarded computational research framework combining 62 executable rules, cross-dataset compatibility gating, longitudinal survival hazard analysis, Double Machine Learning policy estimation, algorithmic counterfactual recourse, a FastAPI REST microservice, and a 9-view Streamlit Research Observatory."
+version: "2.0.1"
+date-released: "2026-12-05"
+license: "Apache-2.0"
+repository-code: "https://github.com/HarshkumarG007/SSIF"
+url: "https://ssif-research.streamlit.app/"
+authors:
+  - family-names: "G."
+    given-names: "Harshkumar"
+keywords:
+  - educational-data-mining
+  - student-retention
+  - survival-analysis
+  - causal-inference
+  - double-machine-learning
+  - counterfactual-recourse
+  - data-leakage
+  - reproducible-research
+preferred-citation:
+  type: article
+  title: "Student Success Intelligence Framework: Longitudinal Survival Trajectories, Academic Resilience, and Cross-Study Digital Telemetry Governance"
+  authors:
+    - family-names: "G."
+      given-names: "Harshkumar"
+  year: 2026
+  url: "https://github.com/HarshkumarG007/SSIF/blob/main/papers/ssif_academic_retention_study.pdf"

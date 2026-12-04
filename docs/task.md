@@ -383,6 +383,7 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-179 | Synchronized IEEE LaTeX Paper & Tectonic PDF Rebuild (`papers/ssif_academic_retention_study.tex`/`.pdf` with calibration, LOCO & DML tables) | `[✓]` | Phase 11, 15 |
 | TASK-180 | Ruff Linting, Mypy Static Typing CI Gate, FastAPI/OTel & sklearn Skew Guards (`pyproject.toml`, `api/main.py`, `src/models/registry.py`, `.github/workflows/ci.yml` -> 117/117 passing) | `[✓]` | All phases |
 | TASK-181 | Repo-Wide Ruff & Mypy CI Gate, Full 9-Page `AppTest`, Epistemic Prose Sync (`C=0.7497`) & `v2.0.0` Release (`src/`, `api/`, `app/`, `tests/` 0 lint/type errors -> 117/117 passing) | `[✓]` | All phases |
+| TASK-182 | Full-Tree Static Hygiene (`experiments/`, `scripts/`, `dataset_feasibility_audit.py`), `CITATION.cff`, Python 3.12 `Dockerfile` Alignment & Docker CI Smoke Job (`v2.0.1` -> 118/118 passing) | `[✓]` | TASK-181 |
 
 ---
 
