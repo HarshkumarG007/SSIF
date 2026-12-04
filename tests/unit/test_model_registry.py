@@ -5,9 +5,11 @@ conditional salary estimation, retention calibration, and causal DML artifact lo
 """
 import numpy as np
 import pytest
+import sklearn
 from sklearn.linear_model import LogisticRegression
 
 from src.explainability.recourse import StudentProfile
+from src.models import registry
 from src.models.registry import (
     evaluate_candidate_readiness,
     load_model,
@@ -115,3 +117,33 @@ def test_query_causal_estimate_persisted():
 
     with pytest.raises(KeyError):
         query_causal_estimate("Unbenchmarked_Policy", "Target_Dropout_Next_Sem")
+
+
+def test_version_mismatch_triggers_transparent_rebuild(tmp_path, monkeypatch):
+    """Verify artifacts built on a different scikit-learn version trigger clean auto-rebuild."""
+    monkeypatch.setattr(registry, "ARTIFACTS_DIR", tmp_path)
+    registry.clear_model_cache()
+    try:
+        clf = LogisticRegression()
+        clf.fit(np.array([[1.0], [2.0], [3.0], [4.0]]), np.array([0, 0, 1, 1]))
+        save_model(
+            clf,
+            "mismatch_probe",
+            metadata={"sklearn_version": "0.0.0-stale"},
+            artifacts_dir=tmp_path,
+        )
+
+        rebuilt = {"called": False}
+
+        def _fake_train():
+            rebuilt["called"] = True
+            fresh = LogisticRegression()
+            fresh.fit(np.array([[1.0], [2.0], [3.0], [4.0]]), np.array([0, 0, 1, 1]))
+            return save_model(fresh, "mismatch_probe", artifacts_dir=tmp_path)
+
+        model, meta = registry._get_or_train_artifact("mismatch_probe", _fake_train)
+        assert rebuilt["called"] is True
+        assert model is not None
+        assert meta.get("sklearn_version") == sklearn.__version__
+    finally:
+        registry.clear_model_cache()

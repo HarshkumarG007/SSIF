@@ -60,7 +60,7 @@ jobs:
           ruff check api/ src/models/ src/reproducibility.py src/placement/clustering.py src/dlsm/effectiveness_test.py src/retention/survival.py
           mypy api/ src/models/ src/reproducibility.py src/placement/clustering.py src/dlsm/effectiveness_test.py
 
-      - name: Run Full Pytest Suite (115 Tests across 22 Modules including Async API, Calibration, LOCO, Clustering, Tracking, Dashboard & Security Regressions)
+      - name: Run Full Pytest Suite (117 Tests across 22 Modules including Async API, Calibration, LOCO, Clustering, Tracking, Dashboard & Security Regressions)
         run: |
           pytest tests/ -v --durations=10
 

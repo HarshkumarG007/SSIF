@@ -9,12 +9,15 @@ Eliminates hardcoded heuristic equations and uncalibrated proxy stubs.
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
+from sklearn.exceptions import InconsistentVersionWarning
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import r2_score, root_mean_squared_error
 from sklearn.model_selection import KFold
@@ -92,10 +95,67 @@ def save_model(
     meta = dict(metadata or {})
     meta["model_name"] = name
     meta["artifact_path"] = str(model_path)
+    meta.setdefault("sklearn_version", sklearn.__version__)
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
 
     return model_path
+
+
+def _load_model_with_status(
+    name: str,
+    artifacts_dir: Path | None = None,
+    *,
+    reject_version_mismatch: bool = False,
+) -> tuple[Any | None, dict[str, Any], bool]:
+    """
+    Load serialized artifact and inspect whether it matches the active scikit-learn runtime.
+    Returns (model, metadata, version_mismatch).
+    """
+    model_dir = artifacts_dir or get_artifacts_dir()
+    model_path = model_dir / f"{name}.joblib"
+    meta_path = model_dir / f"{name}_metadata.json"
+
+    if not model_path.exists():
+        logger.debug("[Registry] Artifact '%s' not found at %s.", name, model_path)
+        return None, {}, False
+
+    try:
+        meta: dict[str, Any] = {}
+        if meta_path.exists():
+            with open(meta_path, encoding="utf-8") as f:
+                meta = json.load(f)
+
+        recorded_version = meta.get("sklearn_version")
+        if (
+            reject_version_mismatch
+            and recorded_version is not None
+            and recorded_version != sklearn.__version__
+        ):
+            logger.info(
+                "[Registry] Artifact '%s' built with scikit-learn %s (active %s); skipping stale pickle load.",
+                name,
+                recorded_version,
+                sklearn.__version__,
+            )
+            return None, meta, True
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", InconsistentVersionWarning)
+            model = joblib.load(model_path)
+
+        emitted_mismatch = any(
+            issubclass(w.category, InconsistentVersionWarning) for w in caught
+        )
+        if not reject_version_mismatch:
+            for w in caught:
+                if issubclass(w.category, InconsistentVersionWarning):
+                    warnings.warn(w.message, w.category, stacklevel=2)
+
+        return model, meta, emitted_mismatch
+    except Exception as exc:
+        logger.warning("[Registry] Failed to load artifact '%s': %s", name, exc)
+        return None, {}, False
 
 
 def load_model(
@@ -103,35 +163,38 @@ def load_model(
     artifacts_dir: Path | None = None,
 ) -> tuple[Any | None, dict[str, Any]]:
     """Deserialize a trained model artifact and metadata from disk if available."""
-    model_dir = artifacts_dir or get_artifacts_dir()
-    model_path = model_dir / f"{name}.joblib"
-    meta_path = model_dir / f"{name}_metadata.json"
-
-    if not model_path.exists():
-        logger.debug("[Registry] Artifact '%s' not found at %s.", name, model_path)
-        return None, {}
-
-    try:
-        model = joblib.load(model_path)
-        meta: dict[str, Any] = {}
-        if meta_path.exists():
-            with open(meta_path, encoding="utf-8") as f:
-                meta = json.load(f)
-        return model, meta
-    except Exception as exc:
-        logger.warning("[Registry] Failed to load artifact '%s': %s", name, exc)
-        return None, {}
+    model, meta, _ = _load_model_with_status(name, artifacts_dir=artifacts_dir)
+    return model, meta
 
 
 def _get_or_train_artifact(name: str, train_fn: Any) -> tuple[Any, dict[str, Any]]:
-    """Retrieve (model, metadata) from memory cache, disk, or train on demand."""
+    """
+    Retrieve (model, metadata) from memory cache, disk, or train on demand.
+    Transparently rebuilds pickled artifacts if serialized under a different scikit-learn version.
+    """
     if name in _CACHED_ARTIFACTS:
         return _CACHED_ARTIFACTS[name]
 
-    model, meta = load_model(name)
-    if model is None:
-        train_fn()
-        model, meta = load_model(name)
+    model, meta, mismatch = _load_model_with_status(name, reject_version_mismatch=True)
+    if model is None or mismatch:
+        logger.info(
+            "[Registry] Building artifact '%s' natively for scikit-learn %s...",
+            name,
+            sklearn.__version__,
+        )
+        try:
+            train_fn()
+            model, meta, _ = _load_model_with_status(name, reject_version_mismatch=False)
+        except Exception as exc:
+            if mismatch:
+                logger.warning(
+                    "[Registry] Native rebuild for '%s' skipped (%s); falling back to existing artifact.",
+                    name,
+                    exc,
+                )
+                model, meta, _ = _load_model_with_status(name, reject_version_mismatch=False)
+            else:
+                raise
 
     if model is not None:
         _CACHED_ARTIFACTS[name] = (model, meta)

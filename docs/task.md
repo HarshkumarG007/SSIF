@@ -381,7 +381,7 @@ The agent must: read this task entry, check dependencies are complete, execute, 
 | TASK-177 | Kaplan-Meier Plotly Curves with 95% Greenwood Confidence Bands (`src/retention/survival.py` -> `kaplan_meier_survival.html`/`.json`) | `[✓]` | Phase 3C |
 | TASK-178 | Deterministic Experiment Manifest & Optional MLflow Tracker (`src/models/tracking.py`, `test_tracking.py`) | `[✓]` | Phase 3B, 4 |
 | TASK-179 | Synchronized IEEE LaTeX Paper & Tectonic PDF Rebuild (`papers/ssif_academic_retention_study.tex`/`.pdf` with calibration, LOCO & DML tables) | `[✓]` | Phase 11, 15 |
-| TASK-180 | Ruff Linting, Mypy Static Typing CI Gate & `F821` Fix (`pyproject.toml`, `.github/workflows/ci.yml`, `app/main.py` -> 115/115 passing) | `[✓]` | All phases |
+| TASK-180 | Ruff Linting, Mypy Static Typing CI Gate, FastAPI/OTel & sklearn Skew Guards (`pyproject.toml`, `api/main.py`, `src/models/registry.py`, `.github/workflows/ci.yml` -> 117/117 passing) | `[✓]` | All phases |
 
 ---
 

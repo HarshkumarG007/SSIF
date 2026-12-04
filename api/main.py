@@ -11,6 +11,7 @@ persisted Double ML causal artifacts via `src.models.registry`.
 """
 from __future__ import annotations
 
+import inspect
 import time
 import uuid
 from typing import Any
@@ -41,6 +42,18 @@ from src.models.registry import (
     score_retention_profile,
 )
 
+# Disable experimental FastAPI native telemetry by default when running on FastAPI >= 0.165
+# to prevent upstream TypeError between FastAPI._asgi (_logs.get_logger 3 positional args)
+# and opentelemetry-api >= 1.46 (ProxyLoggerProvider module move + keyword-only get_logger).
+_fastapi_extra_kwargs: dict[str, Any] = {}
+if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+    _fastapi_extra_kwargs["telemetry"] = {
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+        "auto_configure": False,
+    }
+
 app = FastAPI(
     title="Student Success Intelligence Framework (SSIF) API",
     description=(
@@ -51,6 +64,7 @@ app = FastAPI(
     version="2.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    **_fastapi_extra_kwargs,
 )
 
 # Enforce explicit CORS allowlist (never allow "*")

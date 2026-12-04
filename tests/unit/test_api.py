@@ -5,6 +5,7 @@ verifying deserialized ML endpoints, API key authentication, fail-closed product
 zero proxy divergence, and event-loop concurrency.
 """
 import asyncio
+import inspect
 
 import pytest
 
@@ -219,3 +220,13 @@ async def test_async_concurrent_api_requests(monkeypatch):
     assert all(r.status_code == 200 for r in responses)
     req_ids = [r.headers["X-Request-ID"] for r in responses]
     assert len(set(req_ids)) == 5
+
+
+def test_fastapi_telemetry_guard_when_supported():
+    """Verify experimental FastAPI native telemetry is disabled to avoid opentelemetry-api>=1.46 clashes."""
+    if "telemetry" in inspect.signature(fastapi.FastAPI.__init__).parameters:
+        assert app._telemetry["logs"] is False
+        assert app._telemetry["tracing"] is False
+        assert app._telemetry["metrics"] is False
+        assert app._telemetry["auto_configure"] is False
+        assert app._native_telemetry.enabled() is False

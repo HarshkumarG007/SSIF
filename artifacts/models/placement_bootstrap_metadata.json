@@ -9,5 +9,6 @@
   "n_bootstrap": 200,
   "random_state": 42,
   "model_name": "placement_bootstrap",
-  "artifact_path": "C:\\Users\\Lenovo\\Downloads\\SSIF\\artifacts\\models\\placement_bootstrap.joblib"
+  "artifact_path": "C:\\Users\\Lenovo\\Downloads\\SSIF\\artifacts\\models\\placement_bootstrap.joblib",
+  "sklearn_version": "1.6.1"
 }
